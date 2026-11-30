@@ -1,7 +1,7 @@
 ---
 name: sync
 description: Fast-forward main from origin, then build and run the test suite to verify the synced tree
-argument-hint: "[repo|all] [clippy] [graph]"
+argument-hint: "[repo|all] [clippy]"
 disable-model-invocation: true
 model: sonnet
 effort: medium
@@ -18,7 +18,6 @@ allowed-tools:
   - "Bash(cargo test:*)"
   - "Bash(cargo clippy:*)"
   - "Bash(nix develop:*)"
-  - "Bash(graphify update:*)"
   - Read
   - Grep
 ---
@@ -47,9 +46,6 @@ something else, never force-push. This repo's whole workflow is linear on
 - (empty, the default) — sync, `cargo build --workspace`, `cargo test --workspace`.
 - `clippy` — also run `cargo clippy --workspace --all-targets`, matching the
   lint leg of `ci.yml`.
-- `graph` — finish with `graphify update .` so the knowledge graph in
-  `graphify-out/` reflects the code that was just pulled in. AST-only, no API
-  cost.
 
 ## Environment
 
@@ -160,10 +156,7 @@ runners have no SDL3.
    cargo clippy --workspace --all-targets
    ```
 
-8. **Refresh the graph** — only when `$ARGUMENTS` contains `graph`:
-   `graphify update .`.
-
-9. **Report.** Four lines, no more:
+8. **Report.** Four lines, no more:
    - what moved (`old..new`, commit count, one-line summary of the range);
    - build result;
    - test result, with counts;

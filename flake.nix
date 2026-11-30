@@ -97,10 +97,6 @@
               imagemagick
               icoutils
               libicns
-
-              # graphify code-graph CLI is a uv-installed Python tool
-              # (PyPI package `graphifyy`); uv bootstraps it in the shellHook.
-              uv
             ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
               # xvfb-run: lets the web browser provider run headed Chrome on an
               # invisible X11 display. Without it, chrome_via_xvfb() falls back
@@ -333,14 +329,6 @@
               export VK_ICD_FILENAMES="${moltenvk}/share/vulkan/icd.d/MoltenVK_icd.json";
             ''
             + ''
-              # graphify: uv installs the `graphifyy` package's binaries into
-              # ~/.local/bin. Put it on PATH and bootstrap the tool if missing
-              # so `graphify` works out of the box in this shell.
-              export PATH="$HOME/.local/bin:$PATH";
-              if ! command -v graphify >/dev/null 2>&1; then
-                uv tool install graphifyy >/dev/null 2>&1 || true;
-              fi
-
               # Do NOT add -fuse-ld=lld for the host target here. It halves
               # linker memory, which is tempting on a small machine, but gcc
               # then invokes ld.lld directly and bypasses Nix's ld wrapper,
