@@ -85,6 +85,12 @@
       "repo": "friendlyflow/videostore-plugin-sicompass",
       "pubkey": "RgxaqEauzw7HNDpgzl0TNjz3XVBLBKljxPZcIxbpZbQ=",
       "category": "media"
+    },
+    {
+      "name": "arcade",
+      "repo": "friendlyflow/arcade-plugin-sicompass",
+      "pubkey": "kypGMhJeQkVLFTaOvd/Di0GJO8NcutNJoI2VTNpNxLA=",
+      "category": "games"
     }
   ]
 }
