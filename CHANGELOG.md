@@ -3,6 +3,20 @@
 cargo-dist parses this file and uses the matching version's section as the
 GitHub Release body, so entries here are what users read on the download page.
 
+## 0.2.10
+
+### Motion
+
+- A styled list can move: parts of a row can slide, grow, turn, fade and change colour with CSS `@keyframes`, `animation` and `transition`. Only how they look changes, so the layout and what a screen reader reads stay where they are. See docs/styling.md.
+- A new setting, reduce motion, holds every animation still. In a Desicompass session it is in the superkey's settings and on the login screen, shared like the other accessibility settings.
+- The tutorial's interactive playground has a section Animation, with CSS, to see it and read how it is made.
+
+### Games
+
+- A plugin can draw a game on a canvas in place of its dashboard, with pictures, shapes and text, and sound panned left and right, so a game can be played by ear as well as by sight. Ctrl+C twice in a row leaves it, and a screen reader reads what the game says it shows.
+- A game that is slow to draw never holds up the window: the last picture stays until the next one comes.
+- The first one is Arcade, meteor lanes, coming to the Store.
+
 ## 0.2.9
 
 - On Windows, updating a plugin works while it runs. Ctrl+U and the Store's Update used to fail without installing anything, because Windows does not let a running program's folder be renamed.

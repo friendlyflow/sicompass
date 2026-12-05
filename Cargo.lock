@@ -4000,7 +4000,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sicompass"
-version = "0.2.9"
+version = "0.2.10"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -4056,7 +4056,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-builtins"
-version = "0.2.9"
+version = "0.2.10"
 dependencies = [
  "sicompass-sdk",
  "sicompass-settings",
@@ -4067,6 +4067,8 @@ dependencies = [
 [[package]]
 name = "sicompass-sdk"
 version = "0.9.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0f74eab328df81679e455b4dbc15493ef39b8bce81de26fadb7c6e37f17a2ac"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -4095,7 +4097,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-settings"
-version = "0.2.9"
+version = "0.2.10"
 dependencies = [
  "async-trait",
  "serde",
@@ -4106,7 +4108,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-store"
-version = "0.2.9"
+version = "0.2.10"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
@@ -4133,7 +4135,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-tutorial"
-version = "0.2.9"
+version = "0.2.10"
 dependencies = [
  "serde_json",
  "sicompass-sdk",
@@ -4142,8 +4144,8 @@ dependencies = [
 
 [[package]]
 name = "sicompass-ui"
-version = "0.2.6"
-source = "git+https://github.com/friendlyflow/sicompass-ui?rev=ab285227bc80f9f191718b840e07ee1df1ba9665#ab285227bc80f9f191718b840e07ee1df1ba9665"
+version = "0.2.7"
+source = "git+https://github.com/friendlyflow/sicompass-ui?tag=v0.2.7#4a20eb3cf35d227033f0ac0ae4cda05b950546c5"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -4177,7 +4179,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-updater"
-version = "0.2.9"
+version = "0.2.10"
 dependencies = [
  "reqwest",
  "semver",
