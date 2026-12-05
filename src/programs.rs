@@ -2422,8 +2422,14 @@ mod tests {
     #[test]
     fn restored_tab_order_without_a_saved_order_is_the_default() {
         let remap = [Some(0), Some(1), Some(2)];
-        assert_eq!(restored_tab_order(Some(1), None, &remap, 3), (1, vec![1, 0, 2]));
-        assert_eq!(restored_tab_order(None, None, &remap, 3), (0, vec![0, 1, 2]));
+        assert_eq!(
+            restored_tab_order(Some(1), None, &remap, 3),
+            (1, vec![1, 0, 2])
+        );
+        assert_eq!(
+            restored_tab_order(None, None, &remap, 3),
+            (0, vec![0, 1, 2])
+        );
         assert_eq!(
             restored_tab_order(Some(1), Some("not json"), &remap, 3),
             (1, vec![1, 0, 2])

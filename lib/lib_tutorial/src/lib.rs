@@ -1451,7 +1451,12 @@ mod tests {
         let elems = p.fetch();
         let css = elems[0].as_str().expect("the first row");
         let sheet = sicompass_sdk::markup::style_sheet(css).expect("a <style> row");
-        for name in ["@keyframes wave", "@keyframes glow", "@keyframes spin", "transition"] {
+        for name in [
+            "@keyframes wave",
+            "@keyframes glow",
+            "@keyframes spin",
+            "transition",
+        ] {
             assert!(sheet.contains(name), "{name} in {sheet}");
         }
         let rows: Vec<&str> = elems.iter().filter_map(|e| e.as_str()).collect();
@@ -1463,7 +1468,11 @@ mod tests {
             );
         }
         // The last row says how to hold it all still.
-        assert!(rows.last().is_some_and(|r| r.contains("prefers-reduced-motion")), "{rows:?}");
+        assert!(
+            rows.last()
+                .is_some_and(|r| r.contains("prefers-reduced-motion")),
+            "{rows:?}"
+        );
     }
 
     /// The photo grid is one row with six pictures in it, each a stop in in element mode.
@@ -1763,9 +1772,8 @@ mod tests {
     #[test]
     fn every_locale_has_the_same_tutorial_keys() {
         use std::collections::BTreeSet;
-        let keys = |ftl: &str| -> BTreeSet<String> {
-            messages(ftl).into_iter().map(|(k, _)| k).collect()
-        };
+        let keys =
+            |ftl: &str| -> BTreeSet<String> { messages(ftl).into_iter().map(|(k, _)| k).collect() };
         let english = keys(LOCALES[0].1);
         assert!(english.len() > 50, "parsed too few keys: {}", english.len());
         for (locale, ftl) in &LOCALES[1..] {
@@ -1773,7 +1781,10 @@ mod tests {
             let missing: Vec<_> = english.difference(&other).collect();
             let extra: Vec<_> = other.difference(&english).collect();
             assert!(missing.is_empty(), "{locale} is missing {missing:?}");
-            assert!(extra.is_empty(), "{locale} has keys English lacks: {extra:?}");
+            assert!(
+                extra.is_empty(),
+                "{locale} has keys English lacks: {extra:?}"
+            );
         }
     }
 

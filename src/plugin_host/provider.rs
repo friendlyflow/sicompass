@@ -116,7 +116,12 @@ struct CanvasPipe {
 type CanvasShape = (f32, f32, bool, bool);
 
 fn canvas_shape(input: &CanvasInput) -> CanvasShape {
-    (input.width, input.height, input.focused, input.reduce_motion)
+    (
+        input.width,
+        input.height,
+        input.focused,
+        input.reduce_motion,
+    )
 }
 
 /// `later` added to the inputs kept since the last frame was asked for: its
@@ -1555,8 +1560,15 @@ mod tests {
                 CanvasEvent::KeyUp(DashboardKeysym::Right),
             ]
         );
-        assert_eq!(kept.palette, Some(DashboardPalette::default()), "colours are not lost");
-        assert_eq!((kept.now_ms, kept.held.as_slice()), (2000, &[DashboardKeysym::Up][..]));
+        assert_eq!(
+            kept.palette,
+            Some(DashboardPalette::default()),
+            "colours are not lost"
+        );
+        assert_eq!(
+            (kept.now_ms, kept.held.as_slice()),
+            (2000, &[DashboardKeysym::Up][..])
+        );
     }
 
     #[test]
@@ -1565,7 +1577,10 @@ mod tests {
         let input = canvas_input(16, Vec::new());
         let shape = Some(canvas_shape(&input));
         assert!(canvas_input_is_quiet(&input, shape));
-        assert!(!canvas_input_is_quiet(&input, None), "the first frame is not");
+        assert!(
+            !canvas_input_is_quiet(&input, None),
+            "the first frame is not"
+        );
         let resized = CanvasInput {
             width: 640.0,
             ..input.clone()

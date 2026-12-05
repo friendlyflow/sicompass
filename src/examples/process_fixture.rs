@@ -246,7 +246,9 @@ impl Plugin for Fixture {
             }
         }
         let mut frame = CanvasFrame::default();
-        frame.clear(0x000000FF).rect(10.0, 10.0, 20.0, 20.0, 0xFFFFFFFF);
+        frame
+            .clear(0x000000FF)
+            .rect(10.0, 10.0, 20.0, 20.0, 0xFFFFFFFF);
         frame.description = Some(format!(
             "frame {} keys {} dt {}",
             self.frames, self.canvas_keys, input.dt_ms

@@ -468,7 +468,13 @@ fn a_canvas_and_its_frames_cross_whole() {
     assert_eq!(spec.sprites.len(), 2, "its own picture is kept");
     let frame = next_canvas_frame(
         &mut p,
-        canvas_input(0, vec![key_down(DashboardKeysym::Left), key_down(DashboardKeysym::Right)]),
+        canvas_input(
+            0,
+            vec![
+                key_down(DashboardKeysym::Left),
+                key_down(DashboardKeysym::Right),
+            ],
+        ),
     );
     assert_eq!(frame.ops.len(), 2);
     assert_eq!(frame.description.as_deref(), Some("frame 1 keys 2 dt 0"));
@@ -500,12 +506,23 @@ fn a_slow_frame_does_not_hold_up_the_window() {
 
     let asked = Instant::now();
     assert!(p.canvas_frame(canvas_input(0, Vec::new())).is_none());
-    assert!(asked.elapsed() < Duration::from_millis(150), "{:?}", asked.elapsed());
+    assert!(
+        asked.elapsed() < Duration::from_millis(150),
+        "{:?}",
+        asked.elapsed()
+    );
     // While it draws: a key, and a poll that does not wait.
     let started = Instant::now();
     assert!(p.tick());
-    assert!(p.canvas_frame(canvas_input(16, vec![key_down(DashboardKeysym::Up)])).is_none());
-    assert!(started.elapsed() < Duration::from_millis(150), "{:?}", started.elapsed());
+    assert!(
+        p.canvas_frame(canvas_input(16, vec![key_down(DashboardKeysym::Up)]))
+            .is_none()
+    );
+    assert!(
+        started.elapsed() < Duration::from_millis(150),
+        "{:?}",
+        started.elapsed()
+    );
 
     let first = next_canvas_frame(&mut p, canvas_input(16, Vec::new()));
     assert_eq!(first.description.as_deref(), Some("frame 1 keys 0 dt 0"));
@@ -527,8 +544,14 @@ fn an_idle_frame_waits_for_what_came_while_it_was_drawn() {
     assert!(p.execute_command("canvas-slow", ""));
     p.canvas_spec().unwrap();
     // Escape pauses it, and a key comes while that frame is drawn.
-    assert!(p.canvas_frame(canvas_input(0, vec![key_down(DashboardKeysym::Escape)])).is_none());
-    assert!(p.canvas_frame(canvas_input(16, vec![key_down(DashboardKeysym::Up)])).is_none());
+    assert!(
+        p.canvas_frame(canvas_input(0, vec![key_down(DashboardKeysym::Escape)]))
+            .is_none()
+    );
+    assert!(
+        p.canvas_frame(canvas_input(16, vec![key_down(DashboardKeysym::Up)]))
+            .is_none()
+    );
     let paused = next_canvas_frame(&mut p, canvas_input(16, Vec::new()));
     assert!(!paused.idle, "the key after it has still to go");
     let after = next_canvas_frame(&mut p, canvas_input(16, Vec::new()));
@@ -562,7 +585,11 @@ fn leaving_a_hung_canvas_stops_the_plugin() {
     assert!(p.canvas_frame(canvas_input(0, Vec::new())).is_none());
     let left = Instant::now();
     p.leave_dashboard();
-    assert!(left.elapsed() < Duration::from_secs(8), "{:?}", left.elapsed());
+    assert!(
+        left.elapsed() < Duration::from_secs(8),
+        "{:?}",
+        left.elapsed()
+    );
     assert!(p.is_poisoned());
     let error = p.take_error().unwrap();
     assert!(error.contains("stopped answering"), "{error}");
