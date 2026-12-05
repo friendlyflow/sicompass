@@ -200,7 +200,9 @@ is `src/plugin_host/`. Follow
   prefixed `process;`), never limits the app enforces. Do not describe them as
   a sandbox anywhere.
 - **The app waits for every call**, on its UI thread, with no deadline. Slow
-  work belongs on the plugin's own thread, reported through `poll`.
+  work belongs on the plugin's own thread, reported through `poll`. The one
+  exception is a canvas frame (a game, protocol 1.6): at most one is
+  outstanding, and the window draws the last one until it comes (`CanvasPipe`).
 - **The tests run the real plugins.** `src/Cargo.toml` pins each
   plugin repo by git rev as a dev-dependency, `examples/plugin_<name>.rs`
   makes it a program, and `tests/fixtures/plugins/<name>` holds its

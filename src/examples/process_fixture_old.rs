@@ -30,6 +30,7 @@ fn main() {
             | Request::TakeExtendedSearchItems
             | Request::StopExtendedSearch => return,
             Request::Completions => return,
+            Request::CanvasSpec | Request::CanvasFrame(_) => return,
             _ => Response::Unit,
         };
         let reply = Message::Reply {

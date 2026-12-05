@@ -2,6 +2,9 @@
 //! does, driven by commands, so the host can be tested against a real process.
 
 use sicompass_sdk::FfonElement;
+use sicompass_sdk::canvas::{
+    CanvasEvent, CanvasFrame, CanvasInput, CanvasSize, CanvasSpec, Sprite, SpriteSource,
+};
 use sicompass_sdk::plugin::{
     self, DashboardKind, Descriptor, Frame, Key, Plugin, PollResult, ProviderOp, host, license,
 };
@@ -14,6 +17,14 @@ struct Fixture {
     ops: Vec<ProviderOp>,
     rendering: Vec<String>,
     keys: u32,
+    /// How long a canvas frame takes to draw.
+    frame_delay: std::time::Duration,
+    /// The canvas names another plugin's picture.
+    foreign_asset: bool,
+    /// The canvas's frames and keys so far, and its paused state.
+    frames: u32,
+    canvas_keys: u32,
+    paused: bool,
 }
 
 impl Plugin for Fixture {
@@ -26,6 +37,11 @@ impl Plugin for Fixture {
             ops: Vec::new(),
             rendering: Vec::new(),
             keys: 0,
+            frame_delay: std::time::Duration::ZERO,
+            foreign_asset: false,
+            frames: 0,
+            canvas_keys: 0,
+            paused: false,
         }
     }
 
@@ -92,6 +108,9 @@ impl Plugin for Fixture {
             "jump" => self.path = "/elsewhere".into(),
             "boom" => panic!("the fixture was told to panic"),
             "hang" => std::thread::sleep(std::time::Duration::from_secs(60)),
+            "canvas-slow" => self.frame_delay = std::time::Duration::from_millis(300),
+            "canvas-hang" => self.frame_delay = std::time::Duration::from_secs(60),
+            "canvas-foreign" => self.foreign_asset = true,
             "print" => println!("this must not reach the channel"),
             "token" => self.note = license::token(selection).unwrap_or_else(|| "none".into()),
             "spawn-child" => {
@@ -180,6 +199,60 @@ impl Plugin for Fixture {
     fn dashboard_key(&mut self, _key: Key) -> bool {
         self.keys += 1;
         true
+    }
+
+    fn canvas_spec(&mut self) -> Option<CanvasSpec> {
+        let picture = if self.foreign_asset {
+            "asset:someone-else/dot.png"
+        } else {
+            "asset:fixture/dot.png"
+        };
+        Some(CanvasSpec {
+            size: CanvasSize::Fit {
+                width: 320.0,
+                height: 180.0,
+            },
+            sprites: vec![
+                Sprite {
+                    id: 1,
+                    source: SpriteSource::Rgba {
+                        width: 1,
+                        height: 1,
+                        pixels: vec![255, 0, 0, 255],
+                    },
+                },
+                Sprite {
+                    id: 2,
+                    source: SpriteSource::Asset(picture.into()),
+                },
+            ],
+            sounds: Vec::new(),
+            smooth: false,
+            description: "fixture canvas".into(),
+        })
+    }
+
+    /// A box, and in words what it has been told: how many frames and keys, and
+    /// the time it was handed. Escape pauses it, which makes its frames idle.
+    fn canvas_frame(&mut self, input: CanvasInput) -> CanvasFrame {
+        std::thread::sleep(self.frame_delay);
+        self.frames += 1;
+        for event in &input.events {
+            if let CanvasEvent::KeyDown { key, .. } = event {
+                self.canvas_keys += 1;
+                if *key == sicompass_sdk::DashboardKeysym::Escape {
+                    self.paused = !self.paused;
+                }
+            }
+        }
+        let mut frame = CanvasFrame::default();
+        frame.clear(0x000000FF).rect(10.0, 10.0, 20.0, 20.0, 0xFFFFFFFF);
+        frame.description = Some(format!(
+            "frame {} keys {} dt {}",
+            self.frames, self.canvas_keys, input.dt_ms
+        ));
+        frame.idle = self.paused;
+        frame
     }
 
     fn cleanup(&mut self) {

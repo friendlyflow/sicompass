@@ -18,6 +18,9 @@
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use sicompass_sdk::canvas::{CanvasFrame, CanvasInput, CanvasSpec, SoundSource, SpriteSource};
 
 use sicompass_sdk::plugin_ipc::{
     self as ipc, CursorStyle, Descriptor, InitInfo, PollResult, Request, Response,
@@ -28,7 +31,7 @@ use sicompass_sdk::{
     FfonElement, ListItem, NavigationRequest, Provider, SearchResultItem, TimelineEntry, ffon,
 };
 
-use super::channel::{Answer, CallError, Channel};
+use super::channel::{Answer, CallError, Channel, Reply};
 use super::services::{Renders, Services};
 
 /// What a call mutates, behind a `RefCell` because five `Provider` methods
@@ -85,6 +88,65 @@ pub struct ProcessProvider {
     /// The plugin's answer to `AllowsScrollPrefetch`, asked once after
     /// `describe`.
     scroll_prefetch: bool,
+    /// Its canvas's frames, which are not waited for.
+    canvas: CanvasPipe,
+}
+
+/// How long a canvas frame is waited for before the window goes on without it,
+/// drawing the last one. A game that answers within it is drawn with no delay.
+const CANVAS_WAIT: Duration = Duration::from_millis(4);
+
+/// A canvas frame still unanswered this long after it was asked for, when the
+/// user leaves: the plugin has hung, and is stopped, so leaving never waits on it.
+const CANVAS_HANG: Duration = Duration::from_secs(5);
+
+/// The one exception to "the app waits for every call": a canvas frame. At most
+/// one is asked for at a time. While it is being drawn the inputs that come are
+/// kept and sent together, with their time summed, as the next.
+#[derive(Default)]
+struct CanvasPipe {
+    /// The frame asked for and not yet answered, and when it was asked for.
+    outstanding: Option<(u64, Instant)>,
+    /// What happened since the last frame was asked for.
+    buffered: Option<CanvasInput>,
+    /// The size, the focus and the motion setting the last frame was asked with.
+    last_sent: Option<CanvasShape>,
+}
+
+type CanvasShape = (f32, f32, bool, bool);
+
+fn canvas_shape(input: &CanvasInput) -> CanvasShape {
+    (input.width, input.height, input.focused, input.reduce_motion)
+}
+
+/// `later` added to the inputs kept since the last frame was asked for: its
+/// events after theirs, its time on top of theirs, and the rest as it is now.
+fn merge_canvas_input(kept: &mut Option<CanvasInput>, later: CanvasInput) {
+    let Some(before) = kept.take() else {
+        *kept = Some(later);
+        return;
+    };
+    let mut events = before.events;
+    events.extend(later.events);
+    *kept = Some(CanvasInput {
+        dt_ms: before.dt_ms.saturating_add(later.dt_ms),
+        events,
+        palette: later.palette.or(before.palette),
+        ..later
+    });
+}
+
+/// Nothing a game would answer: no event, no new colours, and the same size,
+/// focus and motion setting as the frame before.
+fn canvas_input_is_quiet(input: &CanvasInput, last_sent: Option<CanvasShape>) -> bool {
+    input.events.is_empty() && input.palette.is_none() && last_sent == Some(canvas_shape(input))
+}
+
+fn leave_canvas() -> Option<CanvasFrame> {
+    Some(CanvasFrame {
+        leave: true,
+        ..CanvasFrame::default()
+    })
 }
 
 /// The executable for `entry_path` on this platform.
@@ -166,6 +228,7 @@ impl ProcessProvider {
             renders,
             locale: sicompass_sdk::localize::current_locale(),
             scroll_prefetch: false,
+            canvas: CanvasPipe::default(),
         };
 
         // `init` before `describe`, so a plugin can compute its display name.
@@ -455,6 +518,86 @@ impl ProcessProvider {
         }
     }
 
+    /// A canvas spec with only this plugin's own assets: one naming another
+    /// provider's is left out and reported.
+    fn own_canvas_assets(&self, mut spec: CanvasSpec) -> CanvasSpec {
+        let own = |uri: &str| {
+            let ok = sicompass_sdk::assets::parse_uri(uri)
+                .is_some_and(|(provider, _)| provider == self.plugin_name);
+            if !ok {
+                self.note_error(format!(
+                    "plugin `{}` asked for `{uri}` in its canvas, which is not its own asset",
+                    self.plugin_name
+                ));
+            }
+            ok
+        };
+        spec.sprites.retain(|sprite| match &sprite.source {
+            SpriteSource::Asset(uri) => own(uri),
+            SpriteSource::Rgba { .. } => true,
+        });
+        spec.sounds.retain(|sound| match &sound.source {
+            SoundSource::Asset(uri) => own(uri),
+            SoundSource::Pcm { .. } => true,
+        });
+        spec
+    }
+
+    /// Wait at most `wait` (`None`: for ever) for the frame still being drawn, and
+    /// let it go. `false` when it did not come in that time.
+    fn settle_canvas(&mut self, wait: Option<Duration>) -> bool {
+        let Some((id, _)) = self.canvas.outstanding else {
+            return true;
+        };
+        match outside_async(|| self.channel.take_reply(id, wait)) {
+            Ok(None) => return false,
+            Ok(Some(_)) => {}
+            Err(e) => {
+                self.canvas_failed(e);
+            }
+        }
+        self.canvas.outstanding = None;
+        true
+    }
+
+    /// A frame the plugin answered, or the canvas left when it answered something
+    /// else.
+    fn canvas_reply(&mut self, (response, moved_to): Reply) -> Option<CanvasFrame> {
+        if moved_to.is_some() {
+            self.state.get_mut().moved_to = moved_to;
+            self.take_moved_to();
+        }
+        match response {
+            Response::CanvasFrame(frame) => Some(frame),
+            Response::Failed(msg) => {
+                self.poison(format!(
+                    "plugin `{}` panicked during `canvas-frame`: {msg}; it has been disabled",
+                    self.plugin_name
+                ));
+                leave_canvas()
+            }
+            other => {
+                self.wrong_answer("canvas-frame", &other);
+                leave_canvas()
+            }
+        }
+    }
+
+    fn canvas_failed(&mut self, e: CallError) -> Option<CanvasFrame> {
+        self.canvas.outstanding = None;
+        self.poison(match e {
+            CallError::TimedOut => format!(
+                "plugin `{}` took too long during `canvas-frame` and was stopped; it has been disabled",
+                self.plugin_name
+            ),
+            CallError::Closed(why) => format!(
+                "plugin `{}` stopped during `canvas-frame`: {why}; it has been disabled",
+                self.plugin_name
+            ),
+        });
+        leave_canvas()
+    }
+
     /// Ask the plugin to render each URL a link is waiting on. One it
     /// declines, or cannot be asked about, is answered at once with a row
     /// saying so, so the link does not wait forever.
@@ -700,6 +843,11 @@ impl Provider for ProcessProvider {
     fn tick(&mut self) -> bool {
         if self.is_poisoned() {
             return false;
+        }
+        // A poll would wait behind the frame being drawn: the canvas asks for
+        // the next frame anyway, and the poll comes once it has.
+        if self.canvas.outstanding.is_some() {
+            return true;
         }
         self.follow_locale();
         if self.renders_pages {
@@ -1196,6 +1344,71 @@ impl Provider for ProcessProvider {
         self.polled.dashboard_request.take().map(to_sdk_request)
     }
 
+    /// Asked only of a plugin that speaks 1.6. A frame still being drawn from an
+    /// earlier visit is waited for first, so its answer is not taken for the spec.
+    fn canvas_spec(&mut self) -> Option<CanvasSpec> {
+        if !self.channel.speaks("1.6") || self.is_poisoned() {
+            return None;
+        }
+        self.settle_canvas(None);
+        self.canvas = CanvasPipe::default();
+        let spec = match self.req("canvas-spec", Request::CanvasSpec) {
+            Ok(Response::CanvasSpec(spec)) => spec?,
+            Ok(other) => {
+                self.wrong_answer("canvas-spec", &other);
+                return None;
+            }
+            Err(_) => return None,
+        };
+        Some(self.own_canvas_assets(spec))
+    }
+
+    /// Pipelined, see [`CanvasPipe`]: `None` while the plugin is still drawing
+    /// the frame before, which the app keeps on screen.
+    fn canvas_frame(&mut self, input: CanvasInput) -> Option<CanvasFrame> {
+        if self.is_poisoned() || !self.channel.speaks("1.6") {
+            return leave_canvas();
+        }
+        merge_canvas_input(&mut self.canvas.buffered, input);
+        if let Some((id, _)) = self.canvas.outstanding {
+            let reply = match outside_async(|| self.channel.take_reply(id, Some(Duration::ZERO))) {
+                Ok(Some(reply)) => reply,
+                Ok(None) => return None,
+                Err(e) => return self.canvas_failed(e),
+            };
+            self.canvas.outstanding = None;
+            let mut frame = self.canvas_reply(reply)?;
+            // What came while it was drawn still has to be sent, so the app must
+            // not stop asking even if this frame says nothing moves.
+            let last_sent = self.canvas.last_sent;
+            let quiet = self
+                .canvas
+                .buffered
+                .as_ref()
+                .is_none_or(|kept| canvas_input_is_quiet(kept, last_sent));
+            if frame.idle && quiet {
+                self.canvas.buffered = None;
+            } else {
+                frame.idle = false;
+            }
+            return Some(frame);
+        }
+        let input = self.canvas.buffered.take()?;
+        self.canvas.last_sent = Some(canvas_shape(&input));
+        let id = match outside_async(|| self.channel.send_call(Request::CanvasFrame(input))) {
+            Ok(id) => id,
+            Err(e) => return self.canvas_failed(e),
+        };
+        match outside_async(|| self.channel.take_reply(id, Some(CANVAS_WAIT))) {
+            Ok(Some(reply)) => self.canvas_reply(reply),
+            Ok(None) => {
+                self.canvas.outstanding = Some((id, Instant::now()));
+                None
+            }
+            Err(e) => self.canvas_failed(e),
+        }
+    }
+
     fn dashboard_render(&mut self, cols: u16, rows: u16) -> DashboardFrame {
         match self.req("dashboard-render", Request::DashboardRender { cols, rows }) {
             Ok(Response::Frame(frame)) => match to_sdk_frame(frame) {
@@ -1273,7 +1486,22 @@ impl Provider for ProcessProvider {
 
     /// Polled again straight away: leaving is where a plugin asks for the
     /// list cursor to follow it.
+    ///
+    /// A canvas frame still being drawn is waited for first, up to
+    /// [`CANVAS_HANG`] after it was asked for. A plugin that has not answered by
+    /// then has hung, and is stopped rather than keep the user on its canvas.
     fn leave_dashboard(&mut self) {
+        if let Some((_, asked)) = self.canvas.outstanding
+            && !self.settle_canvas(Some(CANVAS_HANG.saturating_sub(asked.elapsed())))
+        {
+            self.canvas = CanvasPipe::default();
+            self.poison(format!(
+                "plugin `{}` stopped answering while it drew its canvas; it has been stopped",
+                self.plugin_name
+            ));
+            return;
+        }
+        self.canvas = CanvasPipe::default();
         self.req_unit("leave-dashboard", Request::LeaveDashboard);
         self.repoll();
     }
@@ -1291,6 +1519,66 @@ impl Drop for ProcessProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn canvas_input(dt_ms: u32, events: Vec<sicompass_sdk::canvas::CanvasEvent>) -> CanvasInput {
+        CanvasInput {
+            width: 320.0,
+            height: 180.0,
+            px_per_unit: 4.0,
+            dt_ms,
+            now_ms: 1000 + u64::from(dt_ms),
+            events,
+            held: Vec::new(),
+            palette: None,
+            reduce_motion: false,
+            focused: true,
+        }
+    }
+
+    #[test]
+    fn inputs_kept_while_a_frame_is_drawn_go_as_one_with_their_time_summed() {
+        use sicompass_sdk::canvas::CanvasEvent;
+        let mut kept = None;
+        let mut first = canvas_input(16, vec![CanvasEvent::KeyUp(DashboardKeysym::Left)]);
+        first.palette = Some(DashboardPalette::default());
+        merge_canvas_input(&mut kept, first);
+        let mut second = canvas_input(17, vec![CanvasEvent::KeyUp(DashboardKeysym::Right)]);
+        second.held = vec![DashboardKeysym::Up];
+        second.now_ms = 2000;
+        merge_canvas_input(&mut kept, second);
+        let kept = kept.unwrap();
+        assert_eq!(kept.dt_ms, 33);
+        assert_eq!(
+            kept.events,
+            vec![
+                CanvasEvent::KeyUp(DashboardKeysym::Left),
+                CanvasEvent::KeyUp(DashboardKeysym::Right),
+            ]
+        );
+        assert_eq!(kept.palette, Some(DashboardPalette::default()), "colours are not lost");
+        assert_eq!((kept.now_ms, kept.held.as_slice()), (2000, &[DashboardKeysym::Up][..]));
+    }
+
+    #[test]
+    fn an_input_is_quiet_with_nothing_new_in_it() {
+        use sicompass_sdk::canvas::CanvasEvent;
+        let input = canvas_input(16, Vec::new());
+        let shape = Some(canvas_shape(&input));
+        assert!(canvas_input_is_quiet(&input, shape));
+        assert!(!canvas_input_is_quiet(&input, None), "the first frame is not");
+        let resized = CanvasInput {
+            width: 640.0,
+            ..input.clone()
+        };
+        assert!(!canvas_input_is_quiet(&resized, shape));
+        let unfocused = CanvasInput {
+            focused: false,
+            ..input.clone()
+        };
+        assert!(!canvas_input_is_quiet(&unfocused, shape));
+        let key = canvas_input(16, vec![CanvasEvent::KeyUp(DashboardKeysym::Left)]);
+        assert!(!canvas_input_is_quiet(&key, shape));
+    }
 
     #[test]
     fn the_executable_gets_the_platform_suffix_once() {

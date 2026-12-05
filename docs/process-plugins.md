@@ -60,7 +60,7 @@ Each message is a little-endian `u32` byte count, then the message in postcard
 carries an id and its reply names it.
 
 1. The plugin speaks first: `Hello { protocol, name }`. The app refuses a plugin
-   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.5`) and
+   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.6`) and
    says "update it from the Store". It keeps the version the plugin named
    (`Channel::speaks`).
 2. The app calls with `Call { id, request }`. There is one `Request` per thing a
@@ -71,6 +71,8 @@ carries an id and its reply names it.
    click, a drag or a wheel notch on the interactive dashboard, at a cell
    (`Plugin::dashboard_mouse`, which the terminal turns into the mouse
    reporting a program asked for). The app keeps the right button for itself.
+   And (1.6) `CanvasSpec` and `CanvasFrame`, a canvas in place of the cell
+   grid, see [A canvas](#a-canvas-games) below.
    The plugin answers with `Reply { id, response, moved_to }`.
    `moved_to` is where the plugin is now, when the call moved it (a command, an
    edit, a shell's `cd`), so `current_path` never needs a call.
@@ -136,6 +138,52 @@ it was.
 A plugin older than 1.4 is never sent `Completions`, and could not have listed
 `compose`, so its `:` does what it did.
 
+### A canvas (games)
+
+An `Interactive` plugin can draw a canvas instead of a cell grid, for a game.
+The SDK's `canvas` module has the types and its docs, and
+`sicompass-plugin-sdk/examples/canvas-plugin` is a small one to start from.
+
+- On the dashboard's first frame of a visit the app asks `Plugin::canvas_spec`
+  (`CanvasSpec`) once. `None` keeps the grid. A spec gives a size (`Fit`, a
+  fixed number of units the app letterboxes, or `Fill`, the window in logical
+  pixels), the sprites (RGBA, or a picture in the plugin's own `assets/`), the
+  sounds (16-bit PCM, or a WAV in `assets/`), whether pictures are smoothed
+  when scaled, and what the screen reader finds on it.
+- Every frame the app sends a `CanvasInput`: the time since the last, the key
+  downs (with whether the keyboard repeats them), the key ups and the mouse in
+  canvas units, the keys held now, the colours when they change, the reduce
+  motion setting and the focus. The plugin answers a `CanvasFrame`: drawing
+  operations (clear, rectangles with rounded corners and rotation, lines,
+  sprites with a part, a tint, a rotation and a mirror, text), sound operations
+  (play a clip on a voice with a gain and a pan, change or stop a voice), what
+  to say now, what the screen reader finds from now on, `idle` (nothing moves
+  until something happens, so the app stops asking) and `leave`.
+- Every key goes to the canvas, except the app's: double Ctrl+C leaves, and
+  the tab keys stay the app's. Losing the window lets go of every held key,
+  with a key up each. The app says the canvas's description and how to leave it
+  on entering.
+- The app mixes the sounds itself, 16 voices at most, and stops them when the
+  canvas is left. Without an audio device a game runs silent.
+- A picture or a sound that is another plugin's asset is left out and reported.
+  Limits are in `sicompass_sdk::canvas` (`MAX_SPRITES`, `MAX_SOUNDS`,
+  `MAX_OPS` and so on). A spec over them is refused with an error row.
+
+A canvas frame is **the one call the app does not wait for**. At most one
+frame is asked for at a time (`CanvasPipe` in `plugin_host/provider.rs`). The
+app waits 4 ms for it, so a game that answers in time is drawn at once. If the
+frame is not there, the app draws the last one and keeps what happens meanwhile.
+Those inputs go together as the next frame, with their time summed. A slow
+frame therefore costs a frame of delay, never a frozen window. `tick` does not
+poll while a frame is outstanding, because the poll would wait behind it.
+Leaving waits for the frame still being drawn, at most 5 seconds after it was
+asked for. A plugin that has not answered by then is stopped, so double Ctrl+C
+always leaves.
+
+A plugin older than 1.6 is never asked, and keeps its grid. A canvas plugin
+draws something in `dashboard_render` too (`canvas::needs_newer_app`), which an
+older app shows instead.
+
 ### What a plugin asks the app
 
 | Request | Why it is the app's |
@@ -187,7 +235,8 @@ no extension in `plugin.json`, so one manifest serves every platform.
 The app calls a plugin on its UI thread and waits for the answer, as it always did
 for a plugin that was a library or a script. There is no deadline: while a call
 runs, the app draws nothing and takes no keys, so a plugin keeps anything slower
-than a moment on a thread of its own and reports it through `poll`. The startup
+than a moment on a thread of its own and reports it through `poll`. A canvas
+frame is the exception, see [A canvas](#a-canvas-games). The startup
 handshake is the one exception, 10 seconds, so a broken executable cannot hang
 loading. (`ProcessProvider::set_call_deadline` sets a limit per call, which the
 tests use.)
@@ -281,7 +330,8 @@ built by `cargo test`. They start a real process for every behaviour: settings,
 translations, the licence token's scope, storage, config, the timeline, the
 dashboard, rendered pages, the tab switcher's child pid, a panic, a hang with a
 deadline set, a protocol from the future, and nothing left running after a tab
-closes.
+closes. The canvas has its own switches: a slow frame, a hung one and another
+plugin's asset.
 
 `tests/integration.rs` runs the real plugins. `src/Cargo.toml` pins each
 plugin repo by git rev as a dev-dependency, `examples/plugin_<name>.rs` makes it a

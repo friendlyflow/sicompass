@@ -95,6 +95,11 @@
       "name": "videostore-plugin-sicompass",
       "path": "../videostore-plugin-sicompass",
       "kind": "plugin"
+    },
+    {
+      "name": "arcade-plugin-sicompass",
+      "path": "../arcade-plugin-sicompass",
+      "kind": "plugin"
     }
   ]
 }

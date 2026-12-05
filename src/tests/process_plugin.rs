@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use sicompass::plugin_host::Grants;
 use sicompass::plugin_host::{ProcessProvider, Spec};
+use sicompass_sdk::canvas::{CanvasEvent, CanvasFrame, CanvasInput};
 use sicompass_sdk::{DashboardKey, DashboardKeysym, FfonElement, Provider, TimelineEntry};
 
 include!("support/examples.rs");
@@ -413,6 +414,163 @@ fn a_plugin_from_before_1_4_is_not_asked_what_a_line_is_written_from() {
     );
     p.tick();
     assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+// ---- The canvas (protocol 1.6) -------------------------------------------------
+
+fn canvas_input(dt_ms: u32, events: Vec<CanvasEvent>) -> CanvasInput {
+    CanvasInput {
+        width: 320.0,
+        height: 180.0,
+        px_per_unit: 4.0,
+        dt_ms,
+        now_ms: 0,
+        events,
+        held: Vec::new(),
+        palette: None,
+        reduce_motion: false,
+        focused: true,
+    }
+}
+
+fn key_down(key: DashboardKeysym) -> CanvasEvent {
+    CanvasEvent::KeyDown {
+        key,
+        ctrl: false,
+        shift: false,
+        alt: false,
+        repeat: false,
+    }
+}
+
+/// Ask for frames 16 ms apart, the way the app does, until one comes.
+fn next_canvas_frame(p: &mut ProcessProvider, first: CanvasInput) -> CanvasFrame {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut input = first;
+    loop {
+        if let Some(frame) = p.canvas_frame(input) {
+            return frame;
+        }
+        assert!(Instant::now() < deadline, "no frame came");
+        std::thread::sleep(Duration::from_millis(16));
+        input = canvas_input(16, Vec::new());
+    }
+}
+
+/// A plugin that speaks 1.6 describes its canvas and draws its frames, with
+/// everything that happened in between.
+#[test]
+fn a_canvas_and_its_frames_cross_whole() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    let spec = p.canvas_spec().expect("a canvas");
+    assert_eq!(spec.description, "fixture canvas");
+    assert_eq!(spec.sprites.len(), 2, "its own picture is kept");
+    let frame = next_canvas_frame(
+        &mut p,
+        canvas_input(0, vec![key_down(DashboardKeysym::Left), key_down(DashboardKeysym::Right)]),
+    );
+    assert_eq!(frame.ops.len(), 2);
+    assert_eq!(frame.description.as_deref(), Some("frame 1 keys 2 dt 0"));
+    assert!(!frame.idle);
+    p.tick();
+    assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+/// A plugin from before 1.6 would exit on the request, so it is never asked,
+/// and keeps its cell grid.
+#[test]
+fn a_plugin_from_before_1_6_is_not_asked_for_a_canvas() {
+    let dir = install("process_fixture_old");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(p.canvas_spec().is_none());
+    p.tick();
+    assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+/// A frame the plugin is slow to draw does not hold up the window: the app
+/// keeps the last one on screen, and what happens meanwhile reaches the plugin
+/// with the next frame, with all the time that went by.
+#[test]
+fn a_slow_frame_does_not_hold_up_the_window() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(p.execute_command("canvas-slow", ""));
+    p.canvas_spec().unwrap();
+
+    let asked = Instant::now();
+    assert!(p.canvas_frame(canvas_input(0, Vec::new())).is_none());
+    assert!(asked.elapsed() < Duration::from_millis(150), "{:?}", asked.elapsed());
+    // While it draws: a key, and a poll that does not wait.
+    let started = Instant::now();
+    assert!(p.tick());
+    assert!(p.canvas_frame(canvas_input(16, vec![key_down(DashboardKeysym::Up)])).is_none());
+    assert!(started.elapsed() < Duration::from_millis(150), "{:?}", started.elapsed());
+
+    let first = next_canvas_frame(&mut p, canvas_input(16, Vec::new()));
+    assert_eq!(first.description.as_deref(), Some("frame 1 keys 0 dt 0"));
+    // The key and the time since went with the next.
+    let second = next_canvas_frame(&mut p, canvas_input(16, Vec::new()));
+    let words = second.description.unwrap();
+    assert!(words.starts_with("frame 2 keys 1 dt "), "{words}");
+    let dt: u32 = words.rsplit(' ').next().unwrap().parse().unwrap();
+    assert!(dt >= 32, "the time it was drawing is not lost: {dt}");
+    assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+/// A paused game's idle frame is not taken at its word while something it has
+/// not seen is still to be sent: the app goes on asking until it has seen it.
+#[test]
+fn an_idle_frame_waits_for_what_came_while_it_was_drawn() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(p.execute_command("canvas-slow", ""));
+    p.canvas_spec().unwrap();
+    // Escape pauses it, and a key comes while that frame is drawn.
+    assert!(p.canvas_frame(canvas_input(0, vec![key_down(DashboardKeysym::Escape)])).is_none());
+    assert!(p.canvas_frame(canvas_input(16, vec![key_down(DashboardKeysym::Up)])).is_none());
+    let paused = next_canvas_frame(&mut p, canvas_input(16, Vec::new()));
+    assert!(!paused.idle, "the key after it has still to go");
+    let after = next_canvas_frame(&mut p, canvas_input(16, Vec::new()));
+    assert!(after.idle);
+    assert!(after.description.unwrap().starts_with("frame 2 keys 2"));
+}
+
+/// A canvas may show only the plugin's own assets.
+#[test]
+fn another_plugins_asset_is_left_out_of_a_canvas_and_said() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(p.execute_command("canvas-foreign", ""));
+    let spec = p.canvas_spec().unwrap();
+    assert_eq!(spec.sprites.len(), 1);
+    assert_eq!(spec.sprites[0].id, 1);
+    let error = p.take_error().expect("the refusal is said");
+    assert!(error.contains("asset:someone-else/dot.png"), "{error}");
+    assert!(!p.is_poisoned());
+}
+
+/// A plugin that never finishes a frame cannot keep the user on its canvas:
+/// leaving waits a little, then stops it.
+#[test]
+fn leaving_a_hung_canvas_stops_the_plugin() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    let pid = p.plugin_pid();
+    assert!(p.execute_command("canvas-hang", ""));
+    p.canvas_spec().unwrap();
+    assert!(p.canvas_frame(canvas_input(0, Vec::new())).is_none());
+    let left = Instant::now();
+    p.leave_dashboard();
+    assert!(left.elapsed() < Duration::from_secs(8), "{:?}", left.elapsed());
+    assert!(p.is_poisoned());
+    let error = p.take_error().unwrap();
+    assert!(error.contains("stopped answering"), "{error}");
+    #[cfg(target_os = "linux")]
+    assert!(gone_within(pid, Duration::from_secs(5)));
+    let _ = pid;
+    // And the canvas leaves rather than wait on it.
+    assert!(p.canvas_frame(canvas_input(16, Vec::new())).unwrap().leave);
 }
 
 #[test]

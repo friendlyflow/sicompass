@@ -74,7 +74,13 @@ pub struct Channel {
     name: String,
     /// The protocol its hello named, which says what it can be asked.
     protocol: std::sync::OnceLock<String>,
+    /// Replies that came while another was awaited: a canvas frame sent with
+    /// [`Channel::send_call`] and not yet taken.
+    parked: Mutex<std::collections::HashMap<u64, (Response, Option<String>)>>,
 }
+
+/// A reply and where the plugin moved to.
+pub type Reply = (Response, Option<String>);
 
 impl Channel {
     /// Start `exe` in `dir` and wait for its hello. `name` labels its log, and
@@ -192,6 +198,7 @@ impl Channel {
             pid,
             name: name.to_owned(),
             protocol: std::sync::OnceLock::new(),
+            parked: Mutex::new(std::collections::HashMap::new()),
         };
         me.await_hello()?;
         Ok(me)
@@ -216,7 +223,22 @@ impl Channel {
     }
 
     /// Call the plugin and wait for its answer, and where it moved to.
-    pub fn call(&self, request: Request) -> Result<(Response, Option<String>), CallError> {
+    pub fn call(&self, request: Request) -> Result<Reply, CallError> {
+        let id = self.send_call(request)?;
+        let deadline = self.deadline.lock().ok().and_then(|d| *d);
+        match self.take_reply(id, deadline)? {
+            Some(reply) => Ok(reply),
+            None => {
+                self.kill();
+                Err(CallError::TimedOut)
+            }
+        }
+    }
+
+    /// Send a call without waiting for it; its answer is taken with
+    /// [`Channel::take_reply`]. Only a canvas frame is sent so: every other call
+    /// is waited for.
+    pub fn send_call(&self, request: Request) -> Result<u64, CallError> {
         if self.closed.load(Ordering::Acquire) {
             return Err(CallError::Closed(self.stopped("it exited")));
         }
@@ -224,19 +246,25 @@ impl Channel {
         if !send(&self.to_plugin, &Message::Call { id, request }) {
             return Err(CallError::Closed(self.stopped("it stopped reading")));
         }
+        Ok(id)
+    }
+
+    /// The answer to call `id`, waiting at most `wait` for it, or for ever when
+    /// `wait` is `None`. `Ok(None)` when it has not come in that time; the plugin
+    /// is left running. An answer to another call that comes meanwhile is kept
+    /// for whoever takes it.
+    pub fn take_reply(&self, id: u64, wait: Option<Duration>) -> Result<Option<Reply>, CallError> {
+        if let Some(reply) = self.parked.lock().ok().and_then(|mut p| p.remove(&id)) {
+            return Ok(Some(reply));
+        }
         let rx = self
             .incoming
             .lock()
             .map_err(|e| CallError::Closed(e.to_string()))?;
-        let deadline = self
-            .deadline
-            .lock()
-            .ok()
-            .and_then(|d| *d)
-            .map(|d| Instant::now() + d);
+        let until = wait.map(|w| Instant::now() + w);
         loop {
-            let next = match deadline {
-                Some(d) => rx.recv_timeout(d.saturating_duration_since(Instant::now())),
+            let next = match until {
+                Some(t) => rx.recv_timeout(t.saturating_duration_since(Instant::now())),
                 None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
             };
             match next {
@@ -244,15 +272,19 @@ impl Channel {
                     id: got,
                     response,
                     moved_to,
-                }) if got == id => return Ok((response, moved_to)),
-                // An answer to an earlier call that gave up waiting cannot
-                // arrive: giving up stops the plugin.
-                Ok(Incoming::Reply { .. } | Incoming::Hello { .. }) => {}
-                Ok(Incoming::Closed(why)) => return Err(CallError::Closed(self.stopped(&why))),
-                Err(RecvTimeoutError::Timeout) => {
-                    self.kill();
-                    return Err(CallError::TimedOut);
+                }) if got == id => return Ok(Some((response, moved_to))),
+                Ok(Incoming::Reply {
+                    id: got,
+                    response,
+                    moved_to,
+                }) => {
+                    if let Ok(mut parked) = self.parked.lock() {
+                        parked.insert(got, (response, moved_to));
+                    }
                 }
+                Ok(Incoming::Hello { .. }) => {}
+                Ok(Incoming::Closed(why)) => return Err(CallError::Closed(self.stopped(&why))),
+                Err(RecvTimeoutError::Timeout) => return Ok(None),
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err(CallError::Closed(self.stopped("it exited")));
                 }
