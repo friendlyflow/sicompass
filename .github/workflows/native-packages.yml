@@ -108,6 +108,20 @@ jobs:
           grep -q 'OK .*colour emoji' check.txt \
             || { echo "::error::built without PNG-capable FreeType"; exit 1; }
 
+      - name: Put an AppRun everyone can run in cargo-packager's cache
+        # appimagetool (its continuous build, since 2026-11) refuses an AppDir
+        # whose AppRun not every user can run. cargo-packager 0.11.8 downloads
+        # AppRun with mode 764 and copies it into the AppDir as it is, which
+        # failed the v0.2.10 release. It downloads only what its cache lacks,
+        # so a copy put there first with mode 755 is the one it uses.
+        run: |
+          dir="$HOME/.cache/.cargo-packager/AppImage"
+          mkdir -p "$dir"
+          curl --proto '=https' --tlsv1.2 --retry 5 --location --silent --show-error --fail \
+            -o "$dir/AppRun-x86_64" \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 "$dir/AppRun-x86_64"
+
       - name: Build .deb and AppImage
         # GitHub runners have no FUSE, so appimagetool cannot mount its own
         # AppImage. APPIMAGE_EXTRACT_AND_RUN makes it extract and exec instead.
