@@ -3,7 +3,13 @@
 cargo-dist parses this file and uses the matching version's section as the
 GitHub Release body, so entries here are what users read on the download page.
 
-## 0.2.10
+## 0.2.11
+
+0.2.10 was tagged but never published, because its AppImage could not be built. 0.2.11 has everything it had, and draws less.
+
+### Less work while nothing happens
+
+- The window draws only when something changed: a key, the mouse, a program's news, something moving, the caret blinking, and at least once a second. In between it sleeps until input comes, so an idle window uses next to no processor time. While anything happens it keeps 60 frames a second, and a dashboard or a game draws every frame as before.
 
 ### Motion
 
