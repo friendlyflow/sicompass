@@ -1,0 +1,15 @@
+arcade-description = Couloirs de météores, un jeu qui se joue à l'oreille.
+arcade-display-name = arcade
+arcade-tutorial = Arcade, depuis le Store : couloirs de météores, un jeu qui se joue à l'oreille. Appuyez sur d dessus pour jouer. Chaque météore s'entend dans son couloir avant d'arriver, et Ctrl+C deux fois de suite quitte le jeu.
+arcade-play = Couloirs de météores : appuyez sur d pour jouer. Gauche et Droite changent de couloir. Maintenez Espace pour charger le bouclier et relâchez pour le tirer dans votre couloir. Chaque météore s'entend dans son couloir deux secondes avant d'arriver. Échap met en pause, Entrée recommence quand la partie est finie.
+arcade-needs-newer-app = Couloirs de météores demande un sicompass plus récent.
+arcade-lane-left = gauche
+arcade-lane-middle = milieu
+arcade-lane-right = droite
+arcade-describe = couloir { $lane }, score { $score }, vies { $lives }
+arcade-paused = en pause, couloir { $lane }, score { $score }, vies { $lives }. Échap reprend.
+arcade-score = score { $score }
+arcade-game-over = partie finie, score { $score }. Entrée rejoue.
+arcade-best = meilleur score { $score }
+arcade-hud-paused = en pause
+arcade-hud-over = partie finie

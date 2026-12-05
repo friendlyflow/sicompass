@@ -1,0 +1,15 @@
+arcade-description = Meteorbahnen, ein Spiel, das man nach Gehör spielt.
+arcade-display-name = arcade
+arcade-tutorial = Arcade, aus dem Store: Meteorbahnen, ein Spiel, das man nach Gehör spielt. Drücke d darauf, um zu spielen. Jeden Meteor hörst du in seiner Bahn, bevor er ankommt, und zweimal hintereinander Strg+C verlässt das Spiel.
+arcade-play = Meteorbahnen: Drücke d zum Spielen. Links und Rechts wechseln die Bahn. Halte die Leertaste, um den Schild zu laden, und lass los, um ihn deine Bahn hinauf zu schießen. Jeden Meteor hörst du in seiner Bahn zwei Sekunden, bevor er ankommt. Escape pausiert, Enter beginnt neu, wenn das Spiel vorbei ist.
+arcade-needs-newer-app = Meteorbahnen braucht ein neueres sicompass.
+arcade-lane-left = links
+arcade-lane-middle = Mitte
+arcade-lane-right = rechts
+arcade-describe = Bahn { $lane }, Punkte { $score }, Leben { $lives }
+arcade-paused = pausiert, Bahn { $lane }, Punkte { $score }, Leben { $lives }. Escape spielt weiter.
+arcade-score = Punkte { $score }
+arcade-game-over = Spiel vorbei, Punkte { $score }. Enter spielt noch einmal.
+arcade-best = beste Punktzahl { $score }
+arcade-hud-paused = pausiert
+arcade-hud-over = Spiel vorbei

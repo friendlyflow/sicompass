@@ -1,0 +1,15 @@
+arcade-description = Meteor lanes, a game you can play by ear.
+arcade-display-name = arcade
+arcade-tutorial = Arcade, from the Store: meteor lanes, a game you can play by ear. Press d on it to play. Each meteor is heard in its lane before it arrives, and Ctrl+C twice in a row leaves the game.
+arcade-play = Meteor lanes: press d to play. Left and Right change lane. Hold Space to charge the shield and let go to fire it up your lane. Each meteor is heard in its lane two seconds before it arrives. Escape pauses, Enter starts again after the game ends.
+arcade-needs-newer-app = Meteor lanes needs a newer sicompass.
+arcade-lane-left = left
+arcade-lane-middle = middle
+arcade-lane-right = right
+arcade-describe = lane { $lane }, score { $score }, lives { $lives }
+arcade-paused = paused, lane { $lane }, score { $score }, lives { $lives }. Escape plays on.
+arcade-score = score { $score }
+arcade-game-over = game over, score { $score }. Enter plays again.
+arcade-best = best score { $score }
+arcade-hud-paused = paused
+arcade-hud-over = game over

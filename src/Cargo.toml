@@ -395,11 +395,12 @@ winresource = { workspace = true }
 sicompass-sdk = { workspace = true, features = ["package", "ipc", "plugin"] }
 # The plugins tests/integration.rs runs, each built into a program by its
 # `examples/plugin_<name>.rs`. Pinned by rev to the commit whose `plugin.json` and
-# `locales/` are in tests/fixtures/plugins/<name>; move both together.
+# `locales/` (and `assets/`, if it has any) are in tests/fixtures/plugins/<name>; move both together.
 photoalbum-plugin = { git = "https://github.com/friendlyflow/photoalbum-plugin-sicompass", rev = "8537b4104d1555cddcc9bd6599a9b9e1264c590d" }
 videostore-plugin = { git = "https://github.com/friendlyflow/videostore-plugin-sicompass", rev = "8d976c197331fd95a9211215c11bc825a97185be" }
 notes-plugin = { git = "https://github.com/friendlyflow/notes-plugin-sicompass", rev = "bb3676bd8c24882231292c2689217292180fe3d2" }
 projectmanagement-plugin = { git = "https://github.com/friendlyflow/projectmanagement-plugin-sicompass", rev = "62eaf590564320431d4408121b5cc0c0505ade11" }
+arcade-plugin = { git = "https://github.com/friendlyflow/arcade-plugin-sicompass", rev = "9dcf4878101451aeee13e3c1401c8864de943e5e" }
 filebrowser-plugin = { git = "https://github.com/friendlyflow/filebrowser-plugin-sicompass", rev = "fea07e28cb8ad5e38128d714199f9fd3b1bc40bd" }
 texteditor-plugin = { git = "https://github.com/friendlyflow/texteditor-plugin-sicompass", rev = "993972169148649489d824ff8c82e85dfe0244fd" }
 gitclient-plugin = { git = "https://github.com/friendlyflow/gitclient-plugin-sicompass", rev = "bb2024f1c17223bd1fbfa4e25906388da956f789" }

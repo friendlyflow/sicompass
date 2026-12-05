@@ -336,7 +336,7 @@ plugin's asset.
 `tests/integration.rs` runs the real plugins. `src/Cargo.toml` pins each
 plugin repo by git rev as a dev-dependency, `examples/plugin_<name>.rs` makes it a
 program, and `tests/fixtures/plugins/<name>` holds its `plugin.json` and
-`locales/` from the same rev. A plugin process sees the test's environment, so the
+`locales/` (and `assets/`, if it has any) from the same rev. A plugin process sees the test's environment, so the
 Claude plugin gets one with no `claude` to find and the web browser one whose
 `PATH` is only a fake Chrome (`tests/fake_chrome`).
 

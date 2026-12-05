@@ -20569,6 +20569,119 @@ fn go_to_row(r: &mut AppRenderer, shows: &str) {
     panic!("no row shows {shows:?}: {:?}", screen(r));
 }
 
+/// Meteor lanes, the arcade plugin, started as the app starts it: a game on a canvas
+/// (protocol 1.6), its pictures and sounds read from its own `assets/`.
+fn arcade_app() -> AppRenderer {
+    ensure_builtins();
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/plugins/arcade");
+    let provider = sicompass::plugin_host::ProcessProvider::open(sicompass::plugin_host::Spec {
+        entry_path: &plugin_program("arcade"),
+        plugin_name: "arcade",
+        settings_section: "arcade",
+        plugin_dir: &dir,
+        markup: false,
+        grants: sicompass::plugin_host::Grants::default(),
+        env: Vec::new(),
+    })
+    .unwrap();
+    let mut r = app_renderer();
+    register(&mut r, Box::new(provider));
+    r.current_id = IdArray::new();
+    r.current_id.push(0);
+    sicompass::list::create_list_current_layer(&mut r);
+    r.hit_map.px_per_pt = 2.0;
+    r
+}
+
+/// Frames of the canvas the way the window runs them, 16 ms apart, until `done`
+/// holds. The plugin draws in its own process, so a frame can come a frame late.
+fn canvas_frames_until(
+    r: &mut AppRenderer,
+    now: &mut u64,
+    what: &str,
+    done: impl Fn(&AppRenderer) -> bool,
+) {
+    // Below a 40 pixel header, 1280 by 720: a 320 by 180 canvas four times over.
+    const AREA: [f32; 4] = [0.0, 40.0, 1280.0, 720.0];
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !done(r) {
+        *now += 16;
+        assert!(
+            sicompass::handlers::canvas_step(
+                r,
+                AREA,
+                sicompass_sdk::DashboardPalette::default(),
+                *now
+            ),
+            "{what}: the canvas went away"
+        );
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{what}: did not happen in 20 s"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+
+#[test]
+fn meteor_lanes_reads_its_own_pictures_and_sounds() {
+    use sicompass_sdk::canvas::{SoundSource, SpriteSource};
+    let mut r = arcade_app();
+    let spec = sicompass::provider::get_active_provider(&mut r)
+        .and_then(|p| p.canvas_spec())
+        .expect("the arcade draws on a canvas");
+    assert_eq!(spec.sprites.len(), 2, "the ship and the meteor");
+    assert_eq!(spec.sounds.len(), 5);
+    for sprite in &spec.sprites {
+        let SpriteSource::Asset(uri) = &sprite.source else {
+            panic!("a picture from its assets");
+        };
+        let bytes = sicompass_sdk::assets::resolve(uri).unwrap_or_else(|| panic!("{uri}"));
+        let picture = image::load_from_memory(&bytes).unwrap();
+        assert_eq!((picture.width(), picture.height()), (32, 32), "{uri}");
+    }
+    for sound in &spec.sounds {
+        let SoundSource::Asset(uri) = &sound.source else {
+            panic!("a sound from its assets");
+        };
+        let bytes = sicompass_sdk::assets::resolve(uri).unwrap_or_else(|| panic!("{uri}"));
+        sicompass_ui::sound::parse_wav(&bytes).unwrap_or_else(|e| panic!("{uri}: {e}"));
+    }
+}
+
+#[test]
+fn meteor_lanes_is_played_with_the_keys_and_left_with_ctrl_c_twice() {
+    let mut r = arcade_app();
+    press(&mut r, Keycode::D);
+    assert_eq!(r.coordinate, Coordinate::Dashboard);
+    sicompass::handlers::ensure_canvas(&mut r);
+    assert!(r.error_message.is_empty(), "{}", r.error_message);
+    assert_eq!(
+        r.canvas.as_ref().expect("a canvas").description,
+        "lane middle, score 0, lives 3"
+    );
+    let said = r.pending_announcement.clone().unwrap_or_default();
+    assert!(said.contains("Ctrl+C twice"), "{said}");
+
+    let mut now = 1000;
+    canvas_frames_until(&mut r, &mut now, "a frame is drawn", |r| {
+        !r.canvas.as_ref().unwrap().ops().is_empty()
+    });
+    press(&mut r, Keycode::Left);
+    canvas_frames_until(&mut r, &mut now, "the ship moves left", |r| {
+        r.canvas
+            .as_ref()
+            .unwrap()
+            .description
+            .starts_with("lane left")
+    });
+
+    press_ctrl(&mut r, Keycode::C);
+    press_ctrl(&mut r, Keycode::C);
+    assert_ne!(r.coordinate, Coordinate::Dashboard);
+    assert!(r.canvas.is_none());
+}
+
 #[test]
 fn the_photo_album_shows_a_folder_as_one_grid_row_with_targets() {
     let dir = media_folder(&[

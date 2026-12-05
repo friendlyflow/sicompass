@@ -1,0 +1,15 @@
+arcade-description = Meteorenbanen, een spel dat je op het gehoor speelt.
+arcade-display-name = arcade
+arcade-tutorial = Arcade, uit de Store: meteorenbanen, een spel dat je op het gehoor speelt. Druk er d op om te spelen. Elke meteoor hoor je in zijn baan voor hij aankomt, en twee keer na elkaar Ctrl+C verlaat het spel.
+arcade-play = Meteorenbanen: druk op d om te spelen. Links en Rechts wisselen van baan. Hou Spatie ingedrukt om het schild te laden en laat los om het je baan op te schieten. Elke meteoor hoor je in zijn baan twee seconden voor hij aankomt. Escape pauzeert, Enter begint opnieuw als het spel voorbij is.
+arcade-needs-newer-app = Meteorenbanen heeft een nieuwere sicompass nodig.
+arcade-lane-left = links
+arcade-lane-middle = midden
+arcade-lane-right = rechts
+arcade-describe = baan { $lane }, score { $score }, levens { $lives }
+arcade-paused = gepauzeerd, baan { $lane }, score { $score }, levens { $lives }. Escape speelt verder.
+arcade-score = score { $score }
+arcade-game-over = spel voorbij, score { $score }. Enter speelt opnieuw.
+arcade-best = beste score { $score }
+arcade-hud-paused = gepauzeerd
+arcade-hud-over = spel voorbij

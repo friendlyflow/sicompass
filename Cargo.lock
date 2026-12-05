@@ -139,6 +139,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
 
 [[package]]
+name = "arcade-plugin"
+version = "0.1.0"
+source = "git+https://github.com/friendlyflow/arcade-plugin-sicompass?rev=9dcf4878101451aeee13e3c1401c8864de943e5e#9dcf4878101451aeee13e3c1401c8864de943e5e"
+dependencies = [
+ "sicompass-sdk",
+]
+
+[[package]]
 name = "arg_enum_proc_macro"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3998,6 +4006,7 @@ dependencies = [
  "accesskit_macos",
  "accesskit_unix",
  "accesskit_windows",
+ "arcade-plugin",
  "ash",
  "async-trait",
  "base64 0.23.1",

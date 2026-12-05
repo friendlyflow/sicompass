@@ -206,7 +206,7 @@ is `src/plugin_host/`. Follow
 - **The tests run the real plugins.** `src/Cargo.toml` pins each
   plugin repo by git rev as a dev-dependency, `examples/plugin_<name>.rs`
   makes it a program, and `tests/fixtures/plugins/<name>` holds its
-  `plugin.json` and `locales/` from that same rev. Move the rev and refresh the
+  `plugin.json`, `locales/` and `assets/` (if it has any) from that same rev. Move the rev and refresh the
   folder together. Claude and the web browser get an environment with no real
   `claude` or Chrome to find (`no_programs_env`, `fake_chrome::dir`).
 - **`SICOMPASS_PLUGIN_PATH`** names plugin folders the computer's configuration
