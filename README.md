@@ -171,6 +171,7 @@ the icon.
 - **Extensible**: plugins, installed and updated from the built-in Store without a restart
 - **Pictures and video in the list**: grids of pictures, and video that plays inside the window with sound, never handed to another app
 - **Your own look**: every list can be styled with real CSS and HTML names, a subset drawn by Sicompass itself, and a `user.css` styles them all ([docs/styling.md](docs/styling.md))
+- **Motion**: parts of a row can move, turn and change color with CSS animations and transitions, and reduce motion holds them all still
 
 ## Built-in providers
 

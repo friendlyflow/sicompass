@@ -1266,6 +1266,14 @@ fn register_core_settings(
         "shoulderSurfingProtection",
         system.shoulder_surfing_protection.unwrap_or(false),
     );
+    // Every animation and transition holds still. Shared like the others, so in a
+    // session it is the superkey's and the login screen's row, not this one.
+    settings.add_checkbox_setting(
+        "sicompass",
+        "settings-checkbox-reduce-motion",
+        accessibility::KEY_REDUCE_MOTION,
+        system.reduce_motion.unwrap_or(false),
+    );
     // Only in a desicompass session, where nothing else starts a screen
     // reader. On any other desktop that desktop owns the screen reader, and a
     // second Orca started from here would fight it.
@@ -3660,6 +3668,7 @@ mod tests {
             color_scheme: Some("light".to_owned()),
             language: Some("nl-BE".to_owned()),
             shoulder_surfing_protection: Some(true),
+            reduce_motion: Some(true),
         };
         let fired = core_settings_fired(&system, true);
         assert_eq!(last_fired(&fired, "colorScheme"), Some("light"));
@@ -3670,6 +3679,7 @@ mod tests {
             Some("true")
         );
         assert_eq!(last_fired(&fired, "screenReader"), Some("true"));
+        assert_eq!(last_fired(&fired, "reduceMotion"), Some("true"));
     }
 
     /// On any other desktop, that desktop owns the screen reader.
@@ -3727,6 +3737,15 @@ mod tests {
         r.rebuild_font_renderer = false;
         apply_setting(&mut r, "fontScale", "2.00", false);
         assert!(r.rebuild_font_renderer);
+    }
+
+    #[test]
+    fn reduce_motion_reaches_the_renderer() {
+        let mut r = AppRenderer::new();
+        apply_setting(&mut r, "reduceMotion", "true", false);
+        assert!(r.reduce_motion);
+        apply_setting(&mut r, "reduceMotion", "false", false);
+        assert!(!r.reduce_motion);
     }
 
     // --- a desicompass session: the accessibility object shared with the superkey ---

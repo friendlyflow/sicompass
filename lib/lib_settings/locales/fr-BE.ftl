@@ -30,6 +30,7 @@ settings-label-version-app = version (application)
 settings-label-version-sdk = version (SDK)
 settings-checkbox-maximized = agrandi
 settings-checkbox-shoulder-surfing-protection = protection contre l'espionnage (écran vide)
+settings-checkbox-reduce-motion = réduire les animations (elles restent immobiles)
 settings-checkbox-screen-reader = lecteur d'écran
 settings-screen-reader-failed = Impossible de démarrer le lecteur d'écran : { $error }
 settings-checkbox-auto-update-check = vérifier les mises à jour au démarrage

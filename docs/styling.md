@@ -83,6 +83,7 @@ whole window.
 | `img:focus`, `video:focus`, `a:focus`, `button:focus` | The target the cursor is on in element mode. |
 | `li::marker` | The list prefix: the arrow or dash and its letter. |
 | `@media (prefers-color-scheme: dark)` | The colour scheme setting, or `light`. |
+| `@media (prefers-reduced-motion: reduce)` | The reduce motion setting, or `no-preference`. |
 
 ## Properties
 
@@ -104,6 +105,10 @@ whole window.
 | `object-fit` | `contain`, `cover`. |
 | `aspect-ratio` | `1` or `16 / 9`. |
 | `outline`, `outline-width`, `outline-color`, `outline-offset` | The mark round the cursor. See below. |
+| `opacity` | A number or a percentage. |
+| `transform` | `translate()`, `translateX()`, `translateY()`, `scale()`, `scaleX()`, `scaleY()`, `rotate()`, or `none`. |
+| `animation` and its longhands | See [Motion](#motion). |
+| `transition` and its longhands | See [Motion](#motion). |
 
 Lengths are `px`, `em`, `rem`, `ch`, `%`, and `fr` in a grid track. CSS pixels grow with the
 font scale setting, so a sheet keeps working at any size.
@@ -126,6 +131,60 @@ All of that is one row with one target per picture, and in element mode, Up and 
 a row of the grid. A row is laid out in boxes when its display is `grid` or `flex`, or when
 it holds a video or two pictures or more. The tutorial has a working one, and so do the
 photo album and video store plugins.
+
+## Motion
+
+Parts of a row can move, turn, fade and change colour, with `@keyframes`, `animation` and
+`transition`, as in a browser:
+
+```
+<style>
+  @keyframes wave { from { transform: translateY(6px) } to { transform: translateY(-6px) } }
+  .dot { animation: wave 1.2s ease-in-out infinite alternate }
+  .card { transition: transform 250ms ease-out, background-color 250ms }
+  li:focus .card { transform: scale(1.03); background: #2a4a6a }
+</style>
+```
+
+Only what is painted moves: `opacity`, `transform`, `color`, `background` and
+`border-color`. A keyframe that sets anything else (a width, a margin) has that left out and
+logged, and `transition-property` takes only those five, or `all`. So the rows, the keys and
+what the screen reader says are the same on every frame. A transform moves what is drawn and
+nothing else: a click and element mode's frame still find the box where the layout put it,
+and the frame moves with it.
+
+- `animation` takes, in any order, a name, a duration and then a delay, a timing function
+  (`linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier()`, `steps()`), an
+  iteration count or `infinite`, a direction (`normal`, `reverse`, `alternate`,
+  `alternate-reverse`) and a fill mode (`none`, `forwards`, `backwards`, `both`). The
+  longhands `animation-name`, `-duration`, `-timing-function`, `-delay`,
+  `-iteration-count`, `-direction` and `-fill-mode` work too. At most four animations an
+  element.
+- `transition` takes a property, a duration and then a delay, and a timing function, with
+  the longhands `transition-property`, `-duration`, `-timing-function` and `-delay`. A change
+  that comes back halfway turns round from where it is.
+- `transform` takes the functions in the Properties table, applied about the box's centre. A
+  percentage in `translate()` is of the box's own size. It and `opacity` carry to what is
+  inside the box.
+
+An animation starts the first time its row is drawn, and starts over when you enter its list
+again. A list built again (a refresh) or scrolled keeps it where it is.
+
+An element that moves, fades or has a transition makes its row a row of boxes. On a plain
+row, `li` can animate its colour, background and border colour. Text inside a `span` or a
+`b` does not move on its own: put it in a `div` or a `p`.
+
+Accessibility sits on top of this too, and a sheet cannot turn it off:
+
+- **Reduce motion** (in Settings, or in a desicompass session the superkey's Settings) holds
+  everything still. An animation shows the state it ends in when its fill mode keeps one
+  (`forwards`, `both`), otherwise none at all, one that repeats for ever stays at its start,
+  and a transition is instant. A sheet can also ask with
+  `@media (prefers-reduced-motion: reduce)`.
+- **No flashing**: an animation that changes a colour or the opacity takes at least 350 ms a
+  cycle, so nothing flashes three times a second.
+- **Contrast** is checked on what is drawn, on every frame: faded text never goes below
+  4.5:1 against what is behind it.
 
 ## The cursor's outline
 
@@ -167,8 +226,8 @@ Accessibility sits on top of the cascade, and a sheet cannot turn it off:
 ## Limits
 
 This is not a browser. There is no JavaScript, no absolute positioning, no web fonts, and
-no form elements other than the app's own rows. Selectors and properties grow as real plugins
-need them.
+no form elements other than the app's own rows. Motion is paint only (see [Motion](#motion)).
+Selectors and properties grow as real plugins need them.
 
 `<input>` in a row is the app's own editable field, written `<input>text</input>`, which is
 not the HTML form (`<input value="text">`).

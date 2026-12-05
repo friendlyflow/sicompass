@@ -30,6 +30,7 @@ settings-label-version-app = versie (app)
 settings-label-version-sdk = versie (SDK)
 settings-checkbox-maximized = gemaximaliseerd
 settings-checkbox-shoulder-surfing-protection = schermbescherming (blanco scherm)
+settings-checkbox-reduce-motion = beweging beperken (animaties staan stil)
 settings-checkbox-screen-reader = schermlezer
 settings-screen-reader-failed = Kon de schermlezer niet starten: { $error }
 settings-checkbox-auto-update-check = controleer op updates bij opstarten

@@ -30,6 +30,7 @@ settings-label-version-app = Version (App)
 settings-label-version-sdk = Version (SDK)
 settings-checkbox-maximized = maximiert
 settings-checkbox-shoulder-surfing-protection = Sichtschutz (leerer Bildschirm)
+settings-checkbox-reduce-motion = Bewegung reduzieren (Animationen stehen still)
 settings-checkbox-screen-reader = Bildschirmleser
 settings-screen-reader-failed = Der Bildschirmleser konnte nicht gestartet werden: { $error }
 settings-checkbox-auto-update-check = beim Start nach Updates suchen

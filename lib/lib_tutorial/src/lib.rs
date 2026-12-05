@@ -152,6 +152,27 @@ const GRID_CSS: &str = "<style>
     .photos img { aspect-ratio: 1; object-fit: cover; border-radius: 6px }
 </style>";
 
+/// The moving examples: dots in a wave, a card that glows, a square that turns, and a
+/// card that grows when the cursor comes. Only colours, opacity and transforms move, so
+/// the rows and what the screen reader says stay as they are.
+const MOTION_CSS: &str = "<style>
+    @keyframes wave { from { transform: translateY(6px) } to { transform: translateY(-6px) } }
+    .dots { display: flex; gap: 10px; padding: 10px 0 }
+    .dot { width: 14px; height: 14px; border-radius: 7px; animation: wave 1.2s ease-in-out infinite alternate }
+    .d1 { background: #e06c75 }
+    .d2 { background: #e5c07b; animation-delay: 150ms }
+    .d3 { background: #98c379; animation-delay: 300ms }
+    .d4 { background: #61afef; animation-delay: 450ms }
+    .d5 { background: #c678dd; animation-delay: 600ms }
+    @keyframes glow { from { background: #1f3a5f } to { background: #4a2a6a } }
+    .glow { color: #ffffff; padding: 10px 14px; border-radius: 8px; animation: glow 4s ease-in-out infinite alternate }
+    @keyframes spin { to { transform: rotate(1turn) } }
+    .turn { display: flex; gap: 14px }
+    .square { width: 20px; height: 20px; border-radius: 4px; background: #61afef; animation: spin 3s linear infinite }
+    .grow { margin: 0 12px; padding: 10px 14px; border-radius: 8px; color: #ffffff; background: #263238; transition: transform 250ms ease-out, background-color 250ms }
+    li:focus .grow { transform: scale(1.03); background: #2a4a6a }
+</style>";
+
 static SECTIONS: &[Node] = &[
     // 1. Getting started: a guided do-and-confirm path. Each step asks for one
     //    keypress and relies on the screen-reader announcement as confirmation.
@@ -410,6 +431,19 @@ static SECTIONS: &[Node] = &[
                     Leaf("tutorial-grid-keys"),
                     Leaf("tutorial-grid-css"),
                     Leaf("tutorial-grid-more"),
+                ],
+            },
+            Branch {
+                key: "tutorial-play-motion",
+                children: &[
+                    Leaf(MOTION_CSS),
+                    Leaf("tutorial-motion-intro"),
+                    Leaf("tutorial-motion-wave"),
+                    Leaf("tutorial-motion-glow"),
+                    Leaf("tutorial-motion-spin"),
+                    Leaf("tutorial-motion-grow"),
+                    Leaf("tutorial-motion-css"),
+                    Leaf("tutorial-motion-reduce"),
                 ],
             },
             Branch {
@@ -1402,6 +1436,34 @@ mod tests {
                 .any(|k| k.contains("<link>asset:tutorial/site.json</link>")),
             "{keys:?}"
         );
+    }
+
+    /// The moving examples have a stylesheet with keyframes, and rows of markup that use them.
+    #[test]
+    fn test_the_motion_section_has_keyframes_and_rows_that_move() {
+        let mut p = provider();
+        p.push_path("Interactive playground");
+        let section = section_keys(&p.fetch())
+            .into_iter()
+            .find(|k| k.starts_with("Animation"))
+            .expect("an animation section");
+        p.push_path(&section);
+        let elems = p.fetch();
+        let css = elems[0].as_str().expect("the first row");
+        let sheet = sicompass_sdk::markup::style_sheet(css).expect("a <style> row");
+        for name in ["@keyframes wave", "@keyframes glow", "@keyframes spin", "transition"] {
+            assert!(sheet.contains(name), "{name} in {sheet}");
+        }
+        let rows: Vec<&str> = elems.iter().filter_map(|e| e.as_str()).collect();
+        for class in ["dots", "glow", "square", "grow"] {
+            assert!(
+                rows.iter().any(|r| r.contains(&format!("class=\"{class}"))
+                    && sicompass_sdk::markup::has_markup(r)),
+                "{class}: {rows:?}"
+            );
+        }
+        // The last row says how to hold it all still.
+        assert!(rows.last().is_some_and(|r| r.contains("prefers-reduced-motion")), "{rows:?}");
     }
 
     /// The photo grid is one row with six pictures in it, each a stop in in element mode.
