@@ -91,6 +91,12 @@
       "repo": "friendlyflow/arcade-plugin-sicompass",
       "pubkey": "kypGMhJeQkVLFTaOvd/Di0GJO8NcutNJoI2VTNpNxLA=",
       "category": "games"
+    },
+    {
+      "name": "spreadsheet",
+      "repo": "friendlyflow/spreadsheet-plugin-sicompass",
+      "pubkey": "a7PRNB/gQISO8P/gl/Qn2veuBgKaTaYSHv9ox1MvV8o=",
+      "category": "productivity"
     }
   ]
 }
