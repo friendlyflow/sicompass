@@ -32,8 +32,7 @@ texteditor-ff-reason-utf8 = a node's text is not UTF-8
 texteditor-ff-reason-too-deep = its nodes nest more than 256 levels deep
 texteditor-ff-reason-no-node = that node is no longer there
 texteditor-error-ff-hash = { $name } was changed outside sicompass or is damaged, its hashes do not match. Saving it writes new ones.
-texteditor-error-ff-too-long = a node holds at most 255 bytes of text
-texteditor-error-ff-too-many = a node holds at most 255 children
+texteditor-ff-reason-too-large = a node holds more than 4 GiB
 texteditor-error-undo-ff-write-failed = undo: failed to write the .ff file
 texteditor-error-redo-ff-write-failed = redo: failed to write the .ff file
 

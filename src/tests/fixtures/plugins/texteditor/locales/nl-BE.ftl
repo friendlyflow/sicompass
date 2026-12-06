@@ -31,8 +31,7 @@ texteditor-ff-reason-utf8 = de tekst van een knoop is geen UTF-8
 texteditor-ff-reason-too-deep = de knopen zijn meer dan 256 niveaus diep genest
 texteditor-ff-reason-no-node = die knoop is er niet meer
 texteditor-error-ff-hash = { $name } is buiten sicompass gewijzigd of beschadigd, de hashes kloppen niet. Opslaan schrijft nieuwe.
-texteditor-error-ff-too-long = een knoop bevat hoogstens 255 bytes tekst
-texteditor-error-ff-too-many = een knoop heeft hoogstens 255 kinderen
+texteditor-ff-reason-too-large = een knoop bevat meer dan 4 GiB
 texteditor-error-undo-ff-write-failed = ongedaan maken: kon het .ff-bestand niet schrijven
 texteditor-error-redo-ff-write-failed = opnieuw: kon het .ff-bestand niet schrijven
 

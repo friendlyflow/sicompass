@@ -31,8 +31,7 @@ texteditor-ff-reason-utf8 = le texte d'un nœud n'est pas en UTF-8
 texteditor-ff-reason-too-deep = ses nœuds sont imbriqués sur plus de 256 niveaux
 texteditor-ff-reason-no-node = ce nœud n'existe plus
 texteditor-error-ff-hash = { $name } a été modifié hors de sicompass ou est endommagé, ses hachages ne correspondent pas. L'enregistrer en écrit de nouveaux.
-texteditor-error-ff-too-long = un nœud contient au plus 255 octets de texte
-texteditor-error-ff-too-many = un nœud a au plus 255 enfants
+texteditor-ff-reason-too-large = un nœud contient plus de 4 Gio
 texteditor-error-undo-ff-write-failed = annuler : impossible d'écrire le fichier .ff
 texteditor-error-redo-ff-write-failed = rétablir : impossible d'écrire le fichier .ff
 

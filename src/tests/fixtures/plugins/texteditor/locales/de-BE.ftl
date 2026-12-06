@@ -31,8 +31,7 @@ texteditor-ff-reason-utf8 = der Text eines Knotens ist kein UTF-8
 texteditor-ff-reason-too-deep = ihre Knoten sind mehr als 256 Ebenen tief verschachtelt
 texteditor-ff-reason-no-node = dieser Knoten existiert nicht mehr
 texteditor-error-ff-hash = { $name } wurde außerhalb von sicompass geändert oder ist beschädigt, die Hashes stimmen nicht. Beim Speichern werden neue geschrieben.
-texteditor-error-ff-too-long = ein Knoten enthält höchstens 255 Bytes Text
-texteditor-error-ff-too-many = ein Knoten hat höchstens 255 Kinder
+texteditor-ff-reason-too-large = ein Knoten enthält mehr als 4 GiB
 texteditor-error-undo-ff-write-failed = Rückgängig: die .ff-Datei konnte nicht geschrieben werden
 texteditor-error-redo-ff-write-failed = Wiederholen: die .ff-Datei konnte nicht geschrieben werden
 
