@@ -5,10 +5,11 @@ GitHub Release body, so entries here are what users read on the download page.
 
 ## 0.2.12
 
-Needs sicompass-ui 0.2.9 and sicompass-sdk 0.9.19 (plugin protocol 1.7).
+Needs sicompass-ui 0.2.10 and sicompass-sdk 0.9.19 (plugin protocol 1.7).
 
 - Enter does nothing in the general mode of the text editor and of other editors. It used to add a line, which people took for a slip of the key. Ctrl+A adds one.
 - A plugin's grid can have thin lines along its cells, drawn 1 px thick over the cell fills. The spreadsheet plugin uses them for its table.
+- The text editor's line numbers setting numbers only the text editor's lines, not the rows of other editors such as the spreadsheet.
 - The text editor keeps `.ff` files with the SDK's own code now, the same as the new spreadsheet plugin, with no change to the files.
 
 ## 0.2.11
