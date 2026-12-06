@@ -27,8 +27,9 @@ use sicompass_sdk::plugin_ipc::{
 };
 use sicompass_sdk::{
     CellAttrs, DashboardCell, DashboardCursor, DashboardFrame, DashboardKey, DashboardKeysym,
-    DashboardKind, DashboardPalette, DashboardRequest, DashboardSelection, ExtendedSearchProgress,
-    FfonElement, ListItem, NavigationRequest, Provider, SearchResultItem, TimelineEntry, ffon,
+    DashboardKind, DashboardPalette, DashboardRequest, DashboardRule, DashboardSelection,
+    ExtendedSearchProgress, FfonElement, ListItem, NavigationRequest, Provider, SearchResultItem,
+    TimelineEntry, ffon,
 };
 
 use super::channel::{Answer, CallError, Channel, Reply};
@@ -1434,6 +1435,22 @@ impl Provider for ProcessProvider {
                 DashboardFrame::empty(cols, rows)
             }
             Err(_) => DashboardFrame::empty(cols, rows),
+        }
+    }
+
+    /// Asked only of a plugin that speaks 1.7: an older one would take the
+    /// request for a broken channel.
+    fn dashboard_rules(&mut self) -> Vec<DashboardRule> {
+        if !self.channel.speaks("1.7") {
+            return Vec::new();
+        }
+        match self.req("dashboard-rules", Request::DashboardRules) {
+            Ok(Response::Rules(rules)) => rules.into_iter().map(Into::into).collect(),
+            Ok(other) => {
+                self.wrong_answer("dashboard-rules", &other);
+                Vec::new()
+            }
+            Err(_) => Vec::new(),
         }
     }
 

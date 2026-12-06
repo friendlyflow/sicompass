@@ -2173,19 +2173,21 @@ fn enter_in_filebrowser_does_not_append() {
     );
 }
 
-/// Editor providers keep their structural append-on-Enter behaviour: pressing
-/// Enter in General on an editor-semantics provider inserts a new empty sibling.
+/// Enter in General does nothing in an editor-semantics provider (the text
+/// editor, the spreadsheet): no new line, no edit, still General. It used to
+/// append a line, which users took for a slip of the key. Ctrl+A adds one.
 #[test]
-fn enter_in_editor_general_appends() {
+fn enter_in_editor_general_does_nothing() {
     let mut r = editor_renderer_in(Coordinate::General);
-    let before = r.ffon[0].as_obj().unwrap().children.len();
+    let before = r.ffon.clone();
+    let at = r.current_id.clone();
     press_enter(&mut r);
-    let after = r.ffon[0].as_obj().unwrap().children.len();
     assert_eq!(
-        after,
-        before + 1,
-        "Enter in an editor provider should append a new sibling element",
+        r.ffon, before,
+        "Enter in an editor provider changes nothing"
     );
+    assert_eq!(r.current_id, at, "and does not move");
+    assert_eq!(r.coordinate, Coordinate::General);
 }
 
 /// The plugin starting a real Chrome (on Xvfb when there is one), with its
@@ -18845,7 +18847,7 @@ fn notes_declares_the_structural_edit_capability() {
     );
     assert!(
         !p.has_editor_semantics(),
-        "a tree opens on Enter; an editor appends on Enter"
+        "a tree opens on Enter; in an editor Enter does nothing"
     );
 }
 

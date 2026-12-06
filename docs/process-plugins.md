@@ -60,7 +60,7 @@ Each message is a little-endian `u32` byte count, then the message in postcard
 carries an id and its reply names it.
 
 1. The plugin speaks first: `Hello { protocol, name }`. The app refuses a plugin
-   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.6`) and
+   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.7`) and
    says "update it from the Store". It keeps the version the plugin named
    (`Channel::speaks`).
 2. The app calls with `Call { id, request }`. There is one `Request` per thing a
@@ -72,7 +72,11 @@ carries an id and its reply names it.
    (`Plugin::dashboard_mouse`, which the terminal turns into the mouse
    reporting a program asked for). The app keeps the right button for itself.
    And (1.6) `CanvasSpec` and `CanvasFrame`, a canvas in place of the cell
-   grid, see [A canvas](#a-canvas-games) below.
+   grid, see [A canvas](#a-canvas-games) below, and (1.7) `DashboardRules`,
+   asked right after each `DashboardRender`: thin lines the app draws along
+   the grid's cell edges, 1 px like its header line, for a table's borders
+   (`Plugin::dashboard_rules`). A box-drawing glyph would take a whole row of
+   its own for each line.
    The plugin answers with `Reply { id, response, moved_to }`.
    `moved_to` is where the plugin is now, when the call moved it (a command, an
    edit, a shell's `cd`), so `current_path` never needs a call.

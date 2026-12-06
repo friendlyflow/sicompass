@@ -100,6 +100,11 @@
       "name": "arcade-plugin-sicompass",
       "path": "../arcade-plugin-sicompass",
       "kind": "plugin"
+    },
+    {
+      "name": "spreadsheet-plugin-sicompass",
+      "path": "../spreadsheet-plugin-sicompass",
+      "kind": "plugin"
     }
   ]
 }
