@@ -97,6 +97,12 @@
       "repo": "friendlyflow/spreadsheet-plugin-sicompass",
       "pubkey": "a7PRNB/gQISO8P/gl/Qn2veuBgKaTaYSHv9ox1MvV8o=",
       "category": "productivity"
+    },
+    {
+      "name": "wordprocessor",
+      "repo": "friendlyflow/wordprocessor-plugin-sicompass",
+      "pubkey": "3C8mviOvFgLRXTxX9WtWldQFY0nC3+ar/IOtXB0yC5E=",
+      "category": "productivity"
     }
   ]
 }
