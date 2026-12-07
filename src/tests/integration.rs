@@ -20906,3 +20906,154 @@ fn the_video_store_lists_only_videos_and_enter_plays_and_pauses() {
     assert_eq!(r.video_request, Some(sicompass_ui::video::Request::Stop));
     assert_eq!(r.coordinate, Coordinate::InElement);
 }
+
+// ---------------------------------------------------------------------------
+// The word processor plugin: plain text in Insert, Ctrl+: on a selection, and
+// its header's radio groups, all through the real plugin program.
+// ---------------------------------------------------------------------------
+
+/// A document with a header and one paragraph, `Last <b>word</b>`, in `root`.
+fn wordprocessor_document(root: &Path) -> std::path::PathBuf {
+    use sicompass_sdk::ff::Node;
+    let doc = Node::branch(
+        "",
+        vec![
+            wordprocessor_plugin::doc::Settings::default().to_header(),
+            Node::new("<p>Last <b>word</b></p>"),
+        ],
+    );
+    let path = root.join("letter.ff");
+    std::fs::write(&path, sicompass_sdk::ff::encode(&doc).unwrap()).unwrap();
+    path
+}
+
+/// The document's tree as the file holds it.
+fn wordprocessor_saved(path: &Path) -> sicompass_sdk::ff::Node {
+    sicompass_sdk::ff::decode(&std::fs::read(path).unwrap()).unwrap()
+}
+
+/// The word processor started as the app starts it, a list of formatted rows
+/// (`"markup": true`), on `root`, with the cursor on `letter.ff`'s paragraph.
+fn wordprocessor_app(root: &Path) -> AppRenderer {
+    ensure_builtins();
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/plugins/wordprocessor");
+    let mut wp: Box<dyn Provider> = Box::new(
+        sicompass::plugin_host::ProcessProvider::open(sicompass::plugin_host::Spec {
+            entry_path: &plugin_program("wordprocessor"),
+            plugin_name: "wordprocessor",
+            settings_section: "word processor",
+            plugin_dir: &dir,
+            markup: true,
+            grants: sicompass::plugin_host::Grants {
+                settings: vec!["wordprocessorPath".to_owned()],
+                ..Default::default()
+            },
+            env: Vec::new(),
+        })
+        .unwrap(),
+    );
+    wp.on_setting_change("wordprocessorPath", root.to_str().unwrap());
+    let children = wp.fetch();
+    let mut top = FfonElement::new_obj(wp.display_name());
+    for child in children {
+        top.as_obj_mut().unwrap().push(child);
+    }
+    let mut r = app_renderer();
+    r.ffon.push(top);
+    r.providers.push(wp);
+    sicompass::list::create_list_current_layer(&mut r);
+    press_right(&mut r);
+    cursor_to_label(&mut r, "letter.ff");
+    press_right(&mut r);
+    cursor_to_label(&mut r, "Last word");
+    r
+}
+
+/// Insert shows the paragraph's text with no tags, and what is typed next to
+/// formatted text keeps its formatting when it is saved.
+#[test]
+fn wordprocessor_insert_edits_plain_text_and_keeps_the_formatting() {
+    let tmp = TempDir::new().unwrap();
+    let path = wordprocessor_document(tmp.path());
+    let mut r = wordprocessor_app(tmp.path());
+    press(&mut r, Keycode::I);
+    assert_eq!(r.coordinate, Coordinate::Insert);
+    assert_eq!(r.input_buffer, "Last word", "no tags in the field");
+
+    press(&mut r, Keycode::End);
+    type_text(&mut r, "s <b>");
+    press_enter(&mut r);
+    assert!(r.error_message.is_empty(), "{}", r.error_message);
+    assert_eq!(
+        wordprocessor_saved(&path).children[1].content,
+        r"<p>Last <b>words \<b\></b></p>",
+        "typed after the bold word, so bold, and a typed tag is text"
+    );
+}
+
+/// Ctrl+: on highlighted text lists the word processor's formats first, and
+/// Enter on one formats the paragraph at once, the field left as it was.
+#[test]
+fn wordprocessor_ctrl_colon_formats_the_highlighted_text() {
+    let tmp = TempDir::new().unwrap();
+    let path = wordprocessor_document(tmp.path());
+    let mut r = wordprocessor_app(tmp.path());
+    press(&mut r, Keycode::I);
+    press(&mut r, Keycode::Home);
+    for _ in 0.."Last".len() {
+        press_shift_right(&mut r);
+    }
+    press_ctrl(&mut r, Keycode::Colon);
+    assert_eq!(r.coordinate, Coordinate::Command);
+    let rows = screen(&r);
+    assert_eq!(rows[0], "-b bold", "{rows:?}");
+    assert!(rows.contains(&"-b green".to_owned()), "{rows:?}");
+    assert!(
+        rows.contains(&"-b remove formatting".to_owned()),
+        "a label of two words keeps both: {rows:?}"
+    );
+
+    type_text(&mut r, "green");
+    press_enter(&mut r);
+    assert!(r.error_message.is_empty(), "{}", r.error_message);
+    assert_eq!(r.coordinate, Coordinate::Insert, "still typing");
+    assert_eq!(r.input_buffer, "Last word");
+    assert_eq!(
+        wordprocessor_saved(&path).children[1].content,
+        r#"<p><span class="green">Last</span> <b>word</b></p>"#,
+        "saved at once"
+    );
+
+    press_escape(&mut r);
+    assert_eq!(r.coordinate, Coordinate::General);
+    let row = r.current_list_item().map(|i| i.label.clone()).unwrap();
+    assert!(row.contains("Last word"), "{row}");
+}
+
+/// The header's page size is a radio group: Enter picks a choice, though Enter
+/// does nothing on the document's own rows.
+#[test]
+fn wordprocessor_enter_picks_the_page_size_in_the_header() {
+    let tmp = TempDir::new().unwrap();
+    let path = wordprocessor_document(tmp.path());
+    let mut r = wordprocessor_app(tmp.path());
+    let before = std::fs::read(&path).unwrap();
+    press_enter(&mut r);
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        before,
+        "Enter on a paragraph"
+    );
+
+    cursor_to_label(&mut r, "header");
+    press_right(&mut r);
+    cursor_to_label(&mut r, "page size");
+    press_right(&mut r);
+    cursor_to_label(&mut r, "Letter");
+    press_enter(&mut r);
+    assert!(r.error_message.is_empty(), "{}", r.error_message);
+    assert_eq!(
+        wordprocessor_plugin::doc::settings(&wordprocessor_saved(&path)).size,
+        "Letter"
+    );
+}
