@@ -214,16 +214,19 @@ opens in its own tab.
   pull, push, stage, branch, merge, rebase and stash are colon commands, and
   staging and committing undo with ctrl+z.
 - **Text Editor** opens a file as a list of its lines, each shown as it is in
-  the file, indentation included. Line numbers, absolute or relative, are a
-  setting. A `.ff` file opens as its tree of nodes.
+  the file, indentation included. Tab indents a line with four spaces, as it
+  does in every input, and Shift+Tab takes them off. Line numbers, absolute or
+  relative, are a setting. A `.ff` file opens as its tree of nodes.
 - **Project Management** is the kanban board described just above.
 - **Claude** starts a Claude Code session in the folder you stand in. Answers
   arrive as a tree of messages, tool calls and results. A second colon writes
   a prompt from the project's skills and your earlier prompts, and Tab
-  completes them.
+  completes them. While you type in the prompt, ctrl+: searches the same list
+  and fills in what you pick.
 - **Terminal** turns that folder into a real shell. A second colon writes a
   command from the programs you have and the commands you ran before, and Tab
-  completes them. Full screen programs like vim and htop get an interactive
+  completes them. While you type, ctrl+: searches the same list and fills in
+  what you pick. Full screen programs like vim and htop get an interactive
   mode that hands them the raw keys.
 
 All five come from the Store. The git client, Claude and the terminal each

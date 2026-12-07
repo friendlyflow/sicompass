@@ -110,8 +110,19 @@ The model has two parts:
    from step 1 **for the width you last drew at** (remember it in
    `dashboard_render`), so Up/Down move through what the user saw.
 6. **Keep the keys the app uses.** Enter confirms, `Ctrl+Enter` inserts `"\n"`,
-   Escape leaves. A field that answers to different keys than every other field is
-   a field users get wrong.
+   Tab calls `indent` (four spaces, or every selected line indented), Shift+Tab
+   `unindent` (up to four spaces or one `\t` off each line), and Escape leaves.
+   `backspace` already takes a Tab back in the spaces that start a line. A field
+   that answers to different keys than every other field is a field users get
+   wrong.
+
+The app's own Insert mode calls the same free functions (`input::indent`,
+`input::unindent`, `input::backspace_from`) on its buffer, so a Tab in a
+dashboard and a Tab in an `<input>` cannot drift apart. In Insert, Ctrl+: opens
+a list to search from the field: the provider's `completions()`, its commands
+where `:` has a palette, and the other rows of the level. Enter on a row fills
+the field (a word at the caret, a whole line, or a row's text) or saves it and
+runs the command.
 
 ```rust
 fn insert_key(&mut self, key: DashboardKey) -> bool {
@@ -122,6 +133,8 @@ fn insert_key(&mut self, key: DashboardKey) -> bool {
         K::Enter if key.ctrl => field.insert_str("\n"),
         K::Enter | K::Escape => { self.commit(); return true }
         K::Backspace => field.backspace(),
+        K::Tab if key.shift => { field.unindent(); }
+        K::Tab => field.indent(),
         K::Up => field.up(&lines, key.shift),
         K::Down => field.down(&lines, key.shift),
         // ...

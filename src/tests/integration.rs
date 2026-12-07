@@ -12805,8 +12805,9 @@ fn claude_writes_a_prompt_with_skills_completed_by_tab() {
 }
 
 #[test]
-fn claude_colon_while_typing_a_prompt_is_a_typed_colon() {
-    // There is no Ctrl+: any more: typing, `:` and Ctrl+: are left to the text.
+fn claude_colon_while_typing_a_prompt_is_a_typed_colon_and_ctrl_colon_lists_the_skills() {
+    // Typing, `:` is left to the text. Ctrl+: opens the list to search from the
+    // field, with the skills in it, and Escape gives the prompt back untouched.
     let tmp = TempDir::new().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     project_skill(&root, "review", "");
@@ -12818,10 +12819,69 @@ fn claude_colon_while_typing_a_prompt_is_a_typed_colon() {
     type_text(&mut renderer, "explain ");
 
     press_colon(&mut renderer);
-    press_ctrl_shift(&mut renderer, Keycode::Semicolon);
-
     assert_eq!(renderer.coordinate, Coordinate::Insert);
     assert_eq!(renderer.input_buffer, "explain ");
+
+    press_ctrl_shift(&mut renderer, Keycode::Semicolon);
+    assert_eq!(renderer.coordinate, Coordinate::Command);
+    assert!(
+        renderer
+            .total_list
+            .iter()
+            .any(|it| it.nav_path.as_deref() == Some("/review")),
+        "the skills are in the list: {:?}",
+        renderer
+            .total_list
+            .iter()
+            .map(|it| &it.label)
+            .collect::<Vec<_>>()
+    );
+
+    press_escape(&mut renderer);
+    assert_eq!(renderer.coordinate, Coordinate::Insert);
+    assert_eq!(renderer.input_buffer, "explain ");
+}
+
+#[test]
+fn claude_ctrl_colon_completes_a_skill_into_the_prompt_being_typed() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    for n in ["review", "deploy"] {
+        project_skill(&root, n, "");
+    }
+
+    ensure_builtins();
+    let mut renderer = app_renderer();
+    let _sessions = register_claude_in_session(&mut renderer, &root);
+    press(&mut renderer, Keycode::I);
+    type_text(&mut renderer, "explain /rev");
+
+    press_ctrl(&mut renderer, Keycode::Colon);
+    type_text(&mut renderer, "review");
+    press_enter(&mut renderer);
+    assert_eq!(renderer.coordinate, Coordinate::Insert);
+    assert_eq!(
+        renderer.input_buffer, "explain /review ",
+        "the word at the caret is completed"
+    );
+}
+
+#[test]
+fn claude_tab_in_the_prompt_is_four_spaces() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    project_skill(&root, "review", "");
+
+    ensure_builtins();
+    let mut renderer = app_renderer();
+    let _sessions = register_claude_in_session(&mut renderer, &root);
+    press(&mut renderer, Keycode::I);
+    type_text(&mut renderer, "a");
+    press(&mut renderer, Keycode::Tab);
+    assert_eq!(renderer.coordinate, Coordinate::Insert, "no search");
+    assert_eq!(renderer.input_buffer, "a    ");
+    press(&mut renderer, Keycode::Backspace);
+    assert_eq!(renderer.input_buffer, "a   ", "mid-line, one space");
 }
 
 #[test]

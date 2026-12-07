@@ -3,6 +3,14 @@
 cargo-dist parses this file and uses the matching version's section as the
 GitHub Release body, so entries here are what users read on the download page.
 
+## Unreleased
+
+Needs the next sicompass-ui and sicompass-sdk.
+
+- Tab in an input puts in four spaces, in every program, and indents every line of a selection. Shift+Tab takes the indent off, and Backspace in the spaces that start a line takes four at once. Tab used to open a search of the list there.
+- Ctrl+: while you type opens one list to search from the input: what the program completes a line with (Claude's skills and earlier prompts, the terminal's programs and earlier commands), its commands, and the other lines around the input. Enter fills the input or runs the command, and Escape gives the input back as it was.
+- A card on the project management board indents with Tab and Shift+Tab the same way.
+
 ## 0.2.12
 
 Needs sicompass-ui 0.2.10 and sicompass-sdk 0.9.19 (plugin protocol 1.7).
