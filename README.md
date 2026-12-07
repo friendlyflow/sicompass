@@ -179,8 +179,9 @@ the icon.
 Each provider turns a different data source into the same keyboard-navigable
 tree. The tutorial, the Store and Settings ship with the app. The Web Browser,
 the File Browser, the Text Editor, Notes, Project Management, the Git Client,
-the Terminal, Claude, Chat, Email, Remote, the Photo Album, the Video Store and
-the Sales demo are installed from the Store. Saving and opening a file
+the Terminal, Claude, Chat, Email, Remote, the Photo Album, the Video Store,
+the Spreadsheet, the Word Processor and the Sales demo are installed from the
+Store. Saving and opening a file
 (ctrl+s, ctrl+o) go through the File Browser, so install it first.
 
 The Store lists the programs you can add. Each one says what it may reach
@@ -201,6 +202,17 @@ The editing keys are the ones you already know, i and a to edit the card, o to
 open a new one, ctrl+d to delete, ctrl+x, ctrl+c and ctrl+v to cut, copy and
 paste, and ctrl+z to undo. Columns themselves are added, renamed and reordered
 in the list.
+
+The Spreadsheet and the Word Processor, from the Store, walk your folders like
+the text editor. A spreadsheet is a tree of sheets, columns and cells, and d
+draws it as a grid with its values. In the word processor a document is a list
+of paragraphs, a list's items are their children, and d shows the page as it
+prints. You type plain text, and in Insert, Ctrl+: on highlighted text makes it
+bold, italic, underlined, highlighted, red, blue or green, or a link. A
+document's header holds the page size and the fonts, which are the computer's
+own, picked from a list, and a document saves as PDF and HTML. Both programs read office
+files (Excel and OpenOffice spreadsheets, Word and OpenOffice documents)
+without writing them.
 
 ## The IDE
 

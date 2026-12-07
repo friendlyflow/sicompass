@@ -1100,6 +1100,51 @@ impl Provider for ProcessProvider {
         }
     }
 
+    /// Asked only of a plugin that speaks 1.8: an older one would take the
+    /// request for a broken channel.
+    fn field_actions(&mut self, field: &sicompass_sdk::input::FieldContext) -> Vec<ListItem> {
+        if !self.channel.speaks("1.8") {
+            return Vec::new();
+        }
+        match self.req("field-actions", Request::FieldActions(field.clone())) {
+            Ok(Response::ListItems(items)) => items
+                .into_iter()
+                .map(|i| ListItem {
+                    label: i.label,
+                    data: i.data,
+                })
+                .collect(),
+            Ok(Response::Unsupported) | Err(_) => Vec::new(),
+            Ok(other) => {
+                self.wrong_answer("field-actions", &other);
+                Vec::new()
+            }
+        }
+    }
+
+    /// Asked only of a plugin that speaks 1.8, as [`Self::field_actions`].
+    fn apply_field_action(
+        &mut self,
+        data: &str,
+        field: &sicompass_sdk::input::FieldContext,
+    ) -> Option<sicompass_sdk::input::Edited> {
+        if !self.channel.speaks("1.8") {
+            return None;
+        }
+        let request = Request::ApplyFieldAction {
+            data: data.to_owned(),
+            field: field.clone(),
+        };
+        match self.req("apply-field-action", request) {
+            Ok(Response::FieldEdit(edited)) => edited,
+            Ok(Response::Unsupported) | Err(_) => None,
+            Ok(other) => {
+                self.wrong_answer("apply-field-action", &other);
+                None
+            }
+        }
+    }
+
     fn execute_command(&mut self, cmd: &str, selection: &str) -> bool {
         let done = self.req_bool(
             "execute-command",

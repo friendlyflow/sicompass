@@ -105,6 +105,11 @@
       "name": "spreadsheet-plugin-sicompass",
       "path": "../spreadsheet-plugin-sicompass",
       "kind": "plugin"
+    },
+    {
+      "name": "wordprocessor-plugin-sicompass",
+      "path": "../wordprocessor-plugin-sicompass",
+      "kind": "plugin"
     }
   ]
 }

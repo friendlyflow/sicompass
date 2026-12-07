@@ -119,10 +119,16 @@ The model has two parts:
 The app's own Insert mode calls the same free functions (`input::indent`,
 `input::unindent`, `input::backspace_from`) on its buffer, so a Tab in a
 dashboard and a Tab in an `<input>` cannot drift apart. In Insert, Ctrl+: opens
-a list to search from the field: the provider's `completions()`, its commands
-where `:` has a palette, and the other rows of the level. Enter on a row fills
-the field (a word at the caret, a whole line, or a row's text) or saves it and
-runs the command.
+a list to search from the field: first what the provider can do with the field
+and its selection (`field_actions`, such as the word processor's bold on the
+highlighted text), then its `completions()`, its commands where `:` has a
+palette, and the other rows of the level. Enter on an action changes the field
+and stays in Insert (`apply_field_action`). In a list with `"markup": true` the
+field never shows tags: Insert fills it with `markup::field_text` of the row,
+the text a reader sees, and the provider merges the plain text it is given back
+into its markup, so formatting is only ever changed through such an action. Enter on another row fills the
+field (a word at the caret, a whole line, or a row's text) or saves it and runs
+the command.
 
 ```rust
 fn insert_key(&mut self, key: DashboardKey) -> bool {

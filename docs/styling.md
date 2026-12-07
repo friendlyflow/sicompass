@@ -33,7 +33,7 @@ cell colours stay square, because neighbouring cells have to touch.
 
 | Tag | Use |
 |---|---|
-| `div`, `p`, `h1`, `h2`, `h3`, `header`, `span`, `b` | Structure and text. `class` works on all of them. |
+| `div`, `p`, `h1`, `h2`, `h3`, `header`, `span`, `b`, `i`, `u` | Structure and text. `class` works on all of them. `u` underlines. `i` slants its text, in a list too, where the app slants the glyphs of its own font. A `span` with a background colours the text inside a field the way it colours a row. |
 | `img src alt` | A picture. `alt` is what the screen reader says. |
 | `a href` | A link. Its text is its name. |
 | `video src poster` | A video. Its text is its name. With no `poster`, the row shows its first picture. |
@@ -92,6 +92,8 @@ whole window.
 | `color`, `background`, `background-color` | A colour. |
 | `font-size` | A length. |
 | `font-weight` | `bold` or normal. |
+| `font-style` | `italic`, `oblique` or `normal`. |
+| `text-decoration`, `text-decoration-line` | `underline` or `none`. |
 | `padding`, `margin` | One to four lengths. |
 | `border`, `border-width`, `border-color`, `border-radius` | |
 | `width`, `height`, `max-width` | A length. `max-width` also takes `none`. |

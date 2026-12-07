@@ -10,6 +10,14 @@ Needs the next sicompass-ui and sicompass-sdk.
 - Tab in an input puts in four spaces, in every program, and indents every line of a selection. Shift+Tab takes the indent off, and Backspace in the spaces that start a line takes four at once. Tab used to open a search of the list there.
 - Ctrl+: while you type opens one list to search from the input: what the program completes a line with (Claude's skills and earlier prompts, the terminal's programs and earlier commands), its commands, and the other lines around the input. Enter fills the input or runs the command, and Escape gives the input back as it was.
 - A card on the project management board indents with Tab and Shift+Tab the same way.
+- A new program in the Store, the word processor: documents as paragraphs, with styles, lists, pictures, the page on d, PDF and HTML, and Word and OpenOffice files read.
+- Ctrl+: in Insert lists first what the program can do with the text you highlighted, such as make it bold. Enter on one changes the text and you keep typing. Plugin protocol 1.8.
+- A row can underline its text with `u` or CSS `text-decoration`, and slant it with `i` or CSS `font-style`, in a list too.
+- In a program whose rows are formatted, such as the word processor, Insert shows the text only, never the tags. Formatting is changed with Ctrl+:.
+- A highlighted or coloured word inside an input shows its background and colour in the list.
+- Enter picks a radio choice or ticks a checkbox in an editor again, such as the word processor's page size and fonts. Since 0.2.12 Enter did nothing anywhere in an editor.
+- The rows Ctrl+: lists while you type show their whole text. A line of several words lost its first word to the row's marks.
+- A plugin's canvas can draw text in the computer's own fonts, bold, italic and underlined, for a page laid out to the letter.
 
 ## 0.2.12
 

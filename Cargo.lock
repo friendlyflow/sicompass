@@ -1440,6 +1440,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
+name = "fontconfig-parser"
+version = "0.5.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "371ed091fc542446597d799cc6fe2839f763edd49b89208b4cad2973674452dd"
+dependencies = [
+ "roxmltree",
+]
+
+[[package]]
+name = "fontdb"
+version = "0.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f"
+dependencies = [
+ "fontconfig-parser",
+ "log",
+ "memmap2",
+ "slotmap",
+ "tinyvec",
+]
+
+[[package]]
 name = "form_urlencoded"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2374,6 +2396,15 @@ name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "memmap2"
+version = "0.9.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "memoffset"
@@ -3516,6 +3547,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "roxmltree"
+version = "0.21.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "rpkg-config"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4067,8 +4107,6 @@ dependencies = [
 [[package]]
 name = "sicompass-sdk"
 version = "0.9.19"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "757225e424ca7983c7a36bfce767715a37e65e248284fe65f2151de382d2d4e8"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -4076,6 +4114,7 @@ dependencies = [
  "flate2",
  "fluent",
  "fluent-langneg 0.14.2",
+ "fontdb",
  "getrandom 0.3.4",
  "intl-memoizer",
  "libc",
@@ -4087,6 +4126,7 @@ dependencies = [
  "tar",
  "tokio",
  "trash",
+ "ttf-parser",
  "unic-langid",
  "unicode-normalization",
  "url",
@@ -4145,7 +4185,6 @@ dependencies = [
 [[package]]
 name = "sicompass-ui"
 version = "0.2.10"
-source = "git+https://github.com/friendlyflow/sicompass-ui?tag=v0.2.10#2ec0a1155d3e9dd07804d69c769afdb842f66100"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -4852,6 +4891,12 @@ name = "try-lock"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
+
+[[package]]
+name = "ttf-parser"
+version = "0.25.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tungstenite"

@@ -60,7 +60,7 @@ Each message is a little-endian `u32` byte count, then the message in postcard
 carries an id and its reply names it.
 
 1. The plugin speaks first: `Hello { protocol, name }`. The app refuses a plugin
-   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.7`) and
+   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.8`) and
    says "update it from the Store". It keeps the version the plugin named
    (`Channel::speaks`).
 2. The app calls with `Call { id, request }`. There is one `Request` per thing a
@@ -76,7 +76,9 @@ carries an id and its reply names it.
    asked right after each `DashboardRender`: thin lines the app draws along
    the grid's cell edges, 1 px like its header line, for a table's borders
    (`Plugin::dashboard_rules`). A box-drawing glyph would take a whole row of
-   its own for each line.
+   its own for each line. And (1.8) `FieldActions` and `ApplyFieldAction`,
+   what Ctrl+: in Insert offers to do with the field being edited and its
+   highlighted text, see [Ctrl+: in a field](#ctrl-in-a-field) below.
    The plugin answers with `Reply { id, response, moved_to }`.
    `moved_to` is where the plugin is now, when the call moved it (a command, an
    edit, a shell's `cd`), so `current_path` never needs a call.
@@ -187,6 +189,39 @@ always leaves.
 A plugin older than 1.6 is never asked, and keeps its grid. A canvas plugin
 draws something in `dashboard_render` too (`canvas::needs_newer_app`), which an
 older app shows instead.
+
+**Text in a font of the computer's (1.8).** `CanvasOp::StyledText` draws a line
+in a family installed on the computer, bold, italic and underlined, for a page
+laid out to the letter (the word processor's). Its `y` is the baseline and its
+`size` the em, as in a PDF. The app finds the family with the SDK's
+`fonts::face` (feature `system-fonts`, fontdb on all three platforms), and a
+plugin that measures with the same function breaks its lines where the app
+draws them. A family that is not installed is tried through fonts of the same
+widths (`fonts::SUBSTITUTES`: Times New Roman and Liberation Serif, Calibri and
+Carlito), then the app's DejaVu Sans Mono, every glyph
+`fonts::APP_FONT_ADVANCE` of an em wide. The renderer keeps up to 127 such
+faces, rasterised at 24 pt into the shared glyph atlas.
+
+### Ctrl+: in a field
+
+In Insert, Ctrl+: opens a list to search from the field being edited. A 1.8
+plugin can put its own rows first: `Plugin::field_actions` gets a
+`sicompass_sdk::input::FieldContext` (the field's text, its caret, the other
+end of its selection, and the row it is in) and answers `ListItem`s. Enter on
+one calls `Plugin::apply_field_action` with its `data` and the same context, and
+the `input::Edited` it returns (text, caret, selection) replaces the field,
+which stays in Insert. `None` leaves the field as it was. A plugin older than
+1.8 is never asked.
+
+`FieldContext.row` is the row as the plugin sent it when Insert began, with
+its `<src=N>` and its markup, even after the user typed. So the plugin can
+tell which element is edited. In a list with `"markup": true` the field holds
+the row's text only (`sicompass_sdk::markup::field_text`: the tags and the
+pictures left out, the escapes undone), never HTML, and the text saved is that
+plain text. The plugin merges it back into its own markup. The word processor
+does: an action such as bold changes the paragraph and saves it at once
+(through its own undo entry), says so, and asks for a refresh, which the list
+shows when Insert ends. The field keeps the same text and selection.
 
 ### What a plugin asks the app
 
