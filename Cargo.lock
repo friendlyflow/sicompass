@@ -3274,7 +3274,7 @@ dependencies = [
 [[package]]
 name = "projectmanagement-plugin"
 version = "0.4.7"
-source = "git+https://github.com/friendlyflow/projectmanagement-plugin-sicompass?rev=a79720a6a90591dccfa7de5c7d984d15f3843751#a79720a6a90591dccfa7de5c7d984d15f3843751"
+source = "git+https://github.com/friendlyflow/projectmanagement-plugin-sicompass?rev=4806e45203bd810d45fc87d66c0c64bd891cd8fe#4806e45203bd810d45fc87d66c0c64bd891cd8fe"
 dependencies = [
  "rustls",
  "serde",

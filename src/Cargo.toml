@@ -399,7 +399,7 @@ sicompass-sdk = { workspace = true, features = ["package", "ipc", "plugin"] }
 photoalbum-plugin = { git = "https://github.com/friendlyflow/photoalbum-plugin-sicompass", rev = "8537b4104d1555cddcc9bd6599a9b9e1264c590d" }
 videostore-plugin = { git = "https://github.com/friendlyflow/videostore-plugin-sicompass", rev = "8d976c197331fd95a9211215c11bc825a97185be" }
 notes-plugin = { git = "https://github.com/friendlyflow/notes-plugin-sicompass", rev = "bb3676bd8c24882231292c2689217292180fe3d2" }
-projectmanagement-plugin = { git = "https://github.com/friendlyflow/projectmanagement-plugin-sicompass", rev = "a79720a6a90591dccfa7de5c7d984d15f3843751" }
+projectmanagement-plugin = { git = "https://github.com/friendlyflow/projectmanagement-plugin-sicompass", rev = "4806e45203bd810d45fc87d66c0c64bd891cd8fe" }
 arcade-plugin = { git = "https://github.com/friendlyflow/arcade-plugin-sicompass", rev = "9dcf4878101451aeee13e3c1401c8864de943e5e" }
 wordprocessor-plugin = { git = "https://github.com/friendlyflow/wordprocessor-plugin-sicompass", rev = "bca22952919054a8b2b298e0a0ca2b2d6232ef10" }
 filebrowser-plugin = { git = "https://github.com/friendlyflow/filebrowser-plugin-sicompass", rev = "fea07e28cb8ad5e38128d714199f9fd3b1bc40bd" }
