@@ -1352,8 +1352,8 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "filebrowser-plugin"
-version = "0.3.4"
-source = "git+https://github.com/friendlyflow/filebrowser-plugin-sicompass?rev=fea07e28cb8ad5e38128d714199f9fd3b1bc40bd#fea07e28cb8ad5e38128d714199f9fd3b1bc40bd"
+version = "0.3.5"
+source = "git+https://github.com/friendlyflow/filebrowser-plugin-sicompass?rev=6f61601fc2e4a2fa5efcab4443a99a1e88e24fdb#6f61601fc2e4a2fa5efcab4443a99a1e88e24fdb"
 dependencies = [
  "base64 0.22.1",
  "libc",
@@ -4146,7 +4146,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sicompass"
-version = "0.2.13"
+version = "0.2.14"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -4203,7 +4203,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-builtins"
-version = "0.2.13"
+version = "0.2.14"
 dependencies = [
  "sicompass-sdk",
  "sicompass-settings",
@@ -4213,9 +4213,9 @@ dependencies = [
 
 [[package]]
 name = "sicompass-sdk"
-version = "0.9.20"
+version = "0.9.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "022771bc31bbd97f884f279093910d3c47bbd6760c328f5bc49192a38547bb95"
+checksum = "9efa9227a553b07e533279021151fcbe362e1c71c1a041fdae2ffefeac3a7515"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -4246,7 +4246,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-settings"
-version = "0.2.13"
+version = "0.2.14"
 dependencies = [
  "async-trait",
  "serde",
@@ -4257,7 +4257,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-store"
-version = "0.2.13"
+version = "0.2.14"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
@@ -4284,7 +4284,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-tutorial"
-version = "0.2.13"
+version = "0.2.14"
 dependencies = [
  "serde_json",
  "sicompass-sdk",
@@ -4293,8 +4293,8 @@ dependencies = [
 
 [[package]]
 name = "sicompass-ui"
-version = "0.2.11"
-source = "git+https://github.com/friendlyflow/sicompass-ui?tag=v0.2.11#502952c22009b400d6cacc503cdc67c012fe1e52"
+version = "0.2.12"
+source = "git+https://github.com/friendlyflow/sicompass-ui?tag=v0.2.12#30d96092b79a04e6e627ec643a7b6cf8fec78e89"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -4328,7 +4328,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-updater"
-version = "0.2.13"
+version = "0.2.14"
 dependencies = [
  "reqwest",
  "semver",

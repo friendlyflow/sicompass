@@ -7,6 +7,7 @@ filebrowser-display-name = file browser
 filebrowser-error-redo-delete-trash-failed = redo delete: trash failed: { $err }
 filebrowser-error-open-with-not-file = open with: select a file, not a directory
 filebrowser-error-open-with-no-filename = open with: could not extract filename
+filebrowser-error-open-with = could not open { $name }: { $err }
 filebrowser-error-create-file = could not create { $name }: { $err }
 filebrowser-error-create-directory = could not create folder { $name }: { $err }
 filebrowser-error-delete = could not delete { $name }: { $err }
@@ -21,4 +22,4 @@ filebrowser-radio-sort-order = sort order
 
 # The tutorial's paragraphs about this program, under its programs section:
 # <name>-tutorial, then <name>-tutorial-2 and so on, read until one is missing.
-filebrowser-tutorial = File browser, from the Store: your filesystem as a tree. Enter directories with Right, rename with i, and create, copy, paste, or delete items inline. Dot-prefixed files are hidden, run the colon command show/hide hidden files to see them.
+filebrowser-tutorial = File browser, from the Store: your filesystem as a tree. Enter directories with Right, rename with i, and create, copy, paste, or delete items inline. Files whose names start with a dot, and on Windows the files Windows hides, are hidden. Run the colon command show/hide hidden files to see them.

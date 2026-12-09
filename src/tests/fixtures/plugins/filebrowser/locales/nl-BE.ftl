@@ -6,6 +6,7 @@ filebrowser-display-name = bestandsverkenner
 filebrowser-error-redo-delete-trash-failed = redo verwijderen: prullenbak mislukt: { $err }
 filebrowser-error-open-with-not-file = openen met: selecteer een bestand, geen map
 filebrowser-error-open-with-no-filename = openen met: kon bestandsnaam niet bepalen
+filebrowser-error-open-with = kon { $name } niet openen: { $err }
 filebrowser-error-create-file = kon { $name } niet aanmaken: { $err }
 filebrowser-error-create-directory = kon map { $name } niet aanmaken: { $err }
 filebrowser-error-delete = kon { $name } niet verwijderen: { $err }
@@ -17,4 +18,4 @@ filebrowser-error-reason-permission-denied = geen toestemming
 filebrowser-description = Je bestanden en mappen als een lijst van lijsten: bladeren, hernoemen, aanmaken, kopiëren, verplaatsen en verwijderen, alles ongedaan te maken.
 filebrowser-radio-sort-order = sorteervolgorde
 
-filebrowser-tutorial = Bestandsverkenner, uit de store: je bestandssysteem als een boom. Stap met Rechts in mappen, hernoem met i, en maak, kopieer, plak of verwijder items ter plaatse. Bestanden die met een punt beginnen zijn verborgen, voer het dubbelpuntcommando show/hide hidden files uit om ze te zien.
+filebrowser-tutorial = Bestandsverkenner, uit de store: je bestandssysteem als een boom. Stap met Rechts in mappen, hernoem met i, en maak, kopieer, plak of verwijder items ter plaatse. Bestanden die met een punt beginnen, en op Windows de bestanden die Windows verbergt, zijn verborgen. Voer het dubbelpuntcommando show/hide hidden files uit om ze te zien.

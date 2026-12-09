@@ -3,6 +3,15 @@
 cargo-dist parses this file and uses the matching version's section as the
 GitHub Release body, so entries here are what users read on the download page.
 
+## 0.2.14
+
+Needs sicompass-ui 0.2.12 and sicompass-sdk 0.9.21 (plugin protocol 1.8).
+
+- On a computer with an update waiting, Enter leaves insert mode again, and the colon commands of a program (the file browser's show/hide properties, hidden files and sort order, and open file with) take effect at once. The "update available" banner was kept as an error, which every key reads as a program refusing. A command a program refuses, and an application that cannot open a file, now say why in the header.
+- Ctrl+R refreshes like F5. A Mac keyboard's F5 is a system key that never reaches the window.
+- Open file with works on Windows: the list is read from App Paths (the user's and the computer's) and each program is started by its full path, which Windows does not look up by name. On a Mac it also lists the system's own applications, TextEdit and Preview, and says when an application could not be opened.
+- File browser 0.3.5: show/hide hidden files also covers what Windows marks hidden, such as AppData.
+
 ## 0.2.13
 
 Needs sicompass-ui 0.2.11 and sicompass-sdk 0.9.20 (plugin protocol 1.8).
