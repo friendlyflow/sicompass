@@ -253,8 +253,13 @@ fn forget_installed(state: &mut UpdateState) {
 /// Refresh the banner from the update state. Called once per frame from the
 /// main loop. Never panics.
 ///
+/// The banner goes to `notice_message`, never `error_message`: the renderer
+/// reads a non-empty `error_message` as a provider's refusal, so a banner there
+/// kept Enter in Insert and made every `:` command that returns nothing look
+/// refused (seen on a Mac with an update waiting).
+///
 /// FUTURE NOTIFICATION SYSTEM: when sicompass grows a real in-app
-/// notification surface, replace the `error_message` writes below with
+/// notification surface, replace the `notice_message` write below with
 /// calls to the new notification API. The update state upstream and the
 /// Ctrl+U keybind downstream stay unchanged, only this rendering site moves.
 /// Grep for "FUTURE NOTIFICATION SYSTEM" to find all interim shims.
@@ -272,10 +277,6 @@ pub fn process_update_events(renderer: &mut AppRenderer, update_state: Option<&S
     // What `shortcuts` reads to decide whether to advertise Ctrl+U.
     renderer.app_update_pending = s.pending();
 
-    // The error slot is borrowed only when it is empty or holds our own
-    // previous banner, so real provider errors never get clobbered.
-    let can_write = renderer.error_message.is_empty() || renderer.update_message_active;
-
     // The plugins are in: the app's turn (on Windows this process ends here).
     if !s.installing && s.apply_app_after_plugins {
         s.apply_app_after_plugins = false;
@@ -287,24 +288,15 @@ pub fn process_update_events(renderer: &mut AppRenderer, update_state: Option<&S
         }
     }
 
-    // Say how it went, once.
-    if !s.installing && !s.results.is_empty() && can_write {
-        // Shown until the user moves on, like any message: not the banner.
+    // Say how it went, once, when no real error is in the way. Shown until
+    // the user moves on, like any message: not the banner.
+    if !s.installing && !s.results.is_empty() && renderer.error_message.is_empty() {
         renderer.error_message = std::mem::take(&mut s.results).join(" ");
-        renderer.update_message_active = false;
-        return;
     }
 
-    let Some(msg) = banner(&s) else {
-        if renderer.update_message_active {
-            renderer.error_message.clear();
-            renderer.update_message_active = false;
-        }
-        return;
-    };
-    if can_write {
-        renderer.error_message = msg;
-        renderer.update_message_active = true;
+    let msg = banner(&s).unwrap_or_default();
+    if renderer.notice_message != msg {
+        renderer.notice_message = msg;
     }
 }
 
@@ -322,7 +314,6 @@ pub fn handle_apply_updates(renderer: &mut AppRenderer, update_state: Option<&Sh
     let app = s.app.app_update.clone();
     if todo.is_empty() {
         drop(s);
-        renderer.update_message_active = false;
         renderer.error_message = match app {
             Some(app) => apply_app(&app).unwrap_or_default(),
             None => localize::t("updates-none"),
@@ -344,7 +335,6 @@ pub fn handle_apply_updates(renderer: &mut AppRenderer, update_state: Option<&Sh
         let mut args = localize::Args::new();
         args.set("error", e.to_string());
         renderer.error_message = localize::t_args("updates-apply-failed", &args);
-        renderer.update_message_active = false;
     }
 }
 
@@ -571,20 +561,23 @@ mod tests {
         r.error_message = "something broke".into();
         process_update_events(&mut r, Some(&state));
         assert_eq!(r.error_message, "something broke");
+        assert_eq!(r.header_message(), "something broke");
         assert!(r.app_update_pending, "Ctrl+U is still offered");
 
         // Once the error is gone, the banner shows, and goes when there is
-        // nothing left to say.
+        // nothing left to say. It is a notice, never an error: the renderer
+        // reads any error as a refusal.
         r.error_message.clear();
         process_update_events(&mut r, Some(&state));
         assert!(
-            r.error_message.starts_with("Updates ready"),
+            r.header_message().starts_with("Updates ready"),
             "{}",
-            r.error_message
+            r.header_message()
         );
+        assert_eq!(r.error_message, "");
         state.lock().unwrap().app.app_update = None;
         process_update_events(&mut r, Some(&state));
-        assert_eq!(r.error_message, "");
+        assert_eq!(r.header_message(), "");
         assert!(!r.app_update_pending);
     }
 
@@ -604,16 +597,17 @@ mod tests {
             .push("notes is updated to 1.1.0.".into());
         process_update_events(&mut r, Some(&state));
         assert!(
-            r.error_message.starts_with("Installing"),
+            r.notice_message.starts_with("Installing"),
             "{}",
-            r.error_message
+            r.notice_message
         );
+        assert_eq!(r.error_message, "", "a notice, not an error");
 
         state.lock().unwrap().installing = false;
         process_update_events(&mut r, Some(&state));
         assert_eq!(r.error_message, "notes is updated to 1.1.0.");
         // Said, and kept until the user moves on, not as the banner.
-        assert!(!r.update_message_active);
+        assert_eq!(r.notice_message, "");
         assert!(state.lock().unwrap().results.is_empty());
         process_update_events(&mut r, Some(&state));
         assert_eq!(r.error_message, "notes is updated to 1.1.0.");
