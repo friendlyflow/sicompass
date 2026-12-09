@@ -392,8 +392,14 @@ fn swap_in(plugins_dir: &Path, name: &str, staged: &Path) -> Result<(), String> 
 /// earlier updates left there is deleted. A program that was still running
 /// then cannot be deleted yet (Windows), so then `.store/<name>.old-<n>`.
 fn old_dir(plugins_dir: &Path, name: &str) -> Result<PathBuf, String> {
+    free_dir(plugins_dir, &format!("{name}.old"))
+}
+
+/// `.store/<base>`, once what earlier runs left under that name is deleted,
+/// else `.store/<base>-<n>` when some of it cannot be deleted yet (a program
+/// still running from it, on Windows).
+fn free_dir(plugins_dir: &Path, base: &str) -> Result<PathBuf, String> {
     let staging_root = plugins_dir.join(STAGING_DIR);
-    let base = format!("{name}.old");
     let is_old = |file: &str| {
         file == base
             || file
@@ -412,7 +418,7 @@ fn old_dir(plugins_dir: &Path, name: &str) -> Result<PathBuf, String> {
     }
     (0..1000)
         .map(|n| match n {
-            0 => staging_root.join(&base),
+            0 => staging_root.join(base),
             n => staging_root.join(format!("{base}-{n}")),
         })
         .find(|p| !p.exists())
@@ -455,6 +461,12 @@ fn move_entries(names: &[std::ffi::OsString], from: &Path, to: &Path) -> Result<
 
 /// Remove an installed plugin's program files. Its data folder
 /// (`app_data_dir()/<name>`) is the user's, and is not touched here.
+///
+/// On Windows the folder of a plugin that runs (every tab runs every plugin,
+/// so with any tab open it does) cannot be renamed, as for an update
+/// ([`swap_in`]). Its files can, the running program's included, so there
+/// they move out one at a time and the empty folder stays until the app has
+/// stopped the plugin. Without a `plugin.json` it is no plugin to anyone.
 pub fn uninstall(plugins_dir: &Path, installed: &Installed) -> Result<(), String> {
     // Only ever a direct child of the plugins folder.
     if installed.dir.parent() != Some(plugins_dir) {
@@ -466,13 +478,30 @@ pub fn uninstall(plugins_dir: &Path, installed: &Installed) -> Result<(), String
     let staging_root = plugins_dir.join(STAGING_DIR);
     std::fs::create_dir_all(&staging_root)
         .map_err(|e| format!("{}: {e}", staging_root.display()))?;
-    let gone = staging_root.join(format!("{}.removed", installed.manifest.name));
-    remove_if_present(&gone)?;
+    // A program removed earlier may still be running from there (Windows).
+    let gone = free_dir(plugins_dir, &format!("{}.removed", installed.manifest.name))?;
     // A rename first, so the plugin disappears at once even if deleting the
     // files takes a while or fails part-way.
-    std::fs::rename(&installed.dir, &gone)
-        .map_err(|e| format!("{}: {e}", installed.dir.display()))?;
+    match std::fs::rename(&installed.dir, &gone) {
+        Ok(()) => {}
+        Err(_) if cfg!(windows) => empty_into(&installed.dir, &gone)?,
+        Err(e) => return Err(format!("{}: {e}", installed.dir.display())),
+    }
     let _ = remove_if_present(&gone);
+    Ok(())
+}
+
+/// Move everything in `dir` into `gone`, `plugin.json` first so the plugin is
+/// gone at once, then try to delete `dir` itself, which a running program
+/// keeps on Windows. Moved back as far as it got when a move fails.
+fn empty_into(dir: &Path, gone: &Path) -> Result<(), String> {
+    let mut names: Vec<std::ffi::OsString> = std::fs::read_dir(dir)
+        .and_then(|entries| entries.map(|e| e.map(|e| e.file_name())).collect())
+        .map_err(|e| format!("{}: {e}", dir.display()))?;
+    names.sort_by_key(|n| n != "plugin.json");
+    std::fs::create_dir_all(gone).map_err(|e| format!("{}: {e}", gone.display()))?;
+    move_entries(&names, dir, gone)?;
+    let _ = std::fs::remove_dir(dir);
     Ok(())
 }
 
@@ -533,6 +562,89 @@ mod tests {
             .unwrap();
         assert_eq!(s.url(RELEASE_FILE), "https://e.org/x/release.json");
         assert!(s.by_hand);
+    }
+
+    /// The way out when the folder itself cannot be renamed: its files go, and
+    /// with them what makes it a plugin.
+    #[test]
+    fn empty_into_moves_every_file_out() {
+        let plugins = tempfile::tempdir().unwrap();
+        let dir = plugins.path().join("demo");
+        std::fs::create_dir_all(dir.join("locales")).unwrap();
+        std::fs::write(dir.join("plugin.json"), "{}").unwrap();
+        std::fs::write(dir.join("plugin"), "x").unwrap();
+        std::fs::write(dir.join("locales").join("en-US.ftl"), "x").unwrap();
+        let gone = plugins.path().join(STAGING_DIR).join("demo.removed");
+        empty_into(&dir, &gone).unwrap();
+        assert!(!dir.exists(), "an empty folder nothing holds goes too");
+        for file in ["plugin.json", "plugin", "locales/en-US.ftl"] {
+            assert!(gone.join(file).exists(), "{file}");
+        }
+        assert!(installed(plugins.path()).is_empty());
+    }
+
+    /// A program uninstalled earlier, still running from `.store`, does not
+    /// stop the next uninstall of that name.
+    #[test]
+    fn an_earlier_removal_left_behind_does_not_block_an_uninstall() {
+        let plugins = tempfile::tempdir().unwrap();
+        let held = plugins.path().join(STAGING_DIR).join("demo.removed");
+        std::fs::create_dir_all(&held).unwrap();
+        let next = free_dir(plugins.path(), "demo.removed").unwrap();
+        assert_eq!(next, held, "what can be deleted is deleted and reused");
+    }
+
+    /// Windows will not rename the folder of a running plugin, and with any
+    /// tab open every plugin runs. Uninstall must still take it away.
+    #[cfg(windows)]
+    #[test]
+    fn an_uninstall_goes_through_while_the_plugin_runs() {
+        use std::process::{Command, Stdio};
+
+        let plugins = tempfile::tempdir().unwrap();
+        let target = plugins.path().join("demo");
+        std::fs::create_dir_all(target.join("locales")).unwrap();
+        let exe = target.join("plugin.exe");
+        std::fs::copy(r"C:\Windows\System32\cmd.exe", &exe).unwrap();
+        std::fs::write(
+            target.join("plugin.json"),
+            r#"{"name": "demo", "version": "1.0.0", "type": "process", "entry": "plugin"}"#,
+        )
+        .unwrap();
+        let mut running = Command::new(&exe)
+            .args(["/q", "/k"])
+            .current_dir(&target)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        {
+            use std::io::{BufRead, Write};
+            let stdin = running.stdin.as_mut().unwrap();
+            writeln!(stdin, "echo ready").unwrap();
+            let mut line = String::new();
+            std::io::BufReader::new(running.stdout.as_mut().unwrap())
+                .read_line(&mut line)
+                .unwrap();
+            assert!(line.trim_end().ends_with("ready"), "{line}");
+        }
+        let current = installed(plugins.path()).remove("demo").expect("listed");
+        uninstall(plugins.path(), &current).unwrap();
+        assert!(installed(plugins.path()).is_empty(), "no longer a plugin");
+        assert!(!target.join("plugin.exe").exists());
+
+        let _ = running.kill();
+        let _ = running.wait();
+        // Stopped, its old program does not block a second uninstall.
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(
+            target.join("plugin.json"),
+            r#"{"name": "demo", "version": "1.0.0", "type": "process", "entry": "plugin"}"#,
+        )
+        .unwrap();
+        let current = installed(plugins.path()).remove("demo").expect("listed");
+        uninstall(plugins.path(), &current).unwrap();
+        assert!(installed(plugins.path()).is_empty());
     }
 
     /// A plugin open in a tab runs from its folder, in it. Windows will not
