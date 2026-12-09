@@ -3,6 +3,14 @@
 cargo-dist parses this file and uses the matching version's section as the
 GitHub Release body, so entries here are what users read on the download page.
 
+## 0.2.15
+
+Needs sicompass-ui 0.2.13 and sicompass-sdk 0.9.21 (plugin protocol 1.8).
+
+- Enter on a Ctrl+F result in the file browser takes you to the file on Windows. It went nowhere, because the path was split only at `/`.
+- A plugin can be uninstalled on Windows while it is open in a tab. Its folder could not be renamed there, so the Store reported a failure.
+- Twelve plugins are released again without the need for the Visual C++ Redistributable on Windows: chat client 0.3.3, Claude 0.3.5, email client 0.3.3, file browser 0.3.6, git client 0.3.3, notes 0.4.6, project management 0.4.8, remote 0.3.3, sales demo 0.3.3, terminal 0.3.6, text editor 0.3.4 and web browser 0.3.4. The Store offers them as updates.
+
 ## 0.2.14
 
 Needs sicompass-ui 0.2.12 and sicompass-sdk 0.9.21 (plugin protocol 1.8).
