@@ -608,7 +608,7 @@ mod tests {
         std::fs::copy(r"C:\Windows\System32\cmd.exe", &exe).unwrap();
         std::fs::write(
             target.join("plugin.json"),
-            r#"{"name": "demo", "version": "1.0.0", "type": "process", "entry": "plugin"}"#,
+            r#"{"name": "demo", "displayName": "demo", "version": "1.0.0", "type": "process", "entry": "plugin"}"#,
         )
         .unwrap();
         let mut running = Command::new(&exe)
@@ -639,7 +639,7 @@ mod tests {
         std::fs::create_dir_all(&target).unwrap();
         std::fs::write(
             target.join("plugin.json"),
-            r#"{"name": "demo", "version": "1.0.0", "type": "process", "entry": "plugin"}"#,
+            r#"{"name": "demo", "displayName": "demo", "version": "1.0.0", "type": "process", "entry": "plugin"}"#,
         )
         .unwrap();
         let current = installed(plugins.path()).remove("demo").expect("listed");

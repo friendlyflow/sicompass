@@ -64,6 +64,15 @@ host_target() {
 build() {
   local target="$1" exe=""
   case "$target" in *-windows-*) exe=".exe" ;; esac
+  # The C runtime linked in on Windows, as sicompass's own build does
+  # (cargo-dist's msvc-crt-static), so the plugin needs no Visual C++
+  # Redistributable, which a fresh Windows does not have. For this target only.
+  case "$target" in
+    *-windows-msvc)
+      local var="CARGO_TARGET_$(printf '%s' "$target" | tr 'a-z-' 'A-Z_')_RUSTFLAGS"
+      export "$var=${!var:-} -C target-feature=+crt-static"
+      ;;
+  esac
   say "building $NAME $VERSION for $target"
   cargo build --release --target "$target" --bin "$BIN"
   mkdir -p "build/$target"
