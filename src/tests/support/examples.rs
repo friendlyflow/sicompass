@@ -33,6 +33,21 @@ fn profile_dir() -> std::path::PathBuf {
             .unwrap_or(profile)
             .to_path_buf()
     } else {
+        // In a build folder elsewhere only the profile's name is of use. Its root is
+        // unknown, and a folder above it may itself be called `build`, so this takes
+        // the innermost `deps` or `build`: `<build-dir>/debug/deps/<test>` until Rust
+        // 1.99, `<build-dir>/debug/build/<package>/<hash>/out/<test>` from 1.100.
+        let profile = exe
+            .ancestors()
+            .skip(1)
+            .find(|a| {
+                matches!(
+                    a.file_name().and_then(|n| n.to_str()),
+                    Some("deps" | "build")
+                )
+            })
+            .and_then(|a| a.parent())
+            .unwrap_or(profile);
         target.join(profile.file_name().unwrap())
     }
 }
