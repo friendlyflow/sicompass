@@ -26,7 +26,7 @@
   -->
 
   <!-- Plate. Carries its own background so the icon reads on any desktop. -->
-  <rect x="0" y="0" width="128" height="128" rx="24" fill="#f7f7f5"/>
+  <rect x="0" y="0" width="128" height="128" rx="24" fill="#c0ecb8"/>
 
   <g fill="none" stroke="#1b1b1f" stroke-width="7" stroke-linejoin="round">
     <!-- Top row: up -->
