@@ -377,6 +377,8 @@ pub const STORE: &str = "store";
 pub const PLUGIN_INSTALLED: &str = "pluginInstalled";
 pub const PLUGIN_UPDATED: &str = "pluginUpdated";
 pub const PLUGIN_REMOVED: &str = "pluginRemoved";
+/// The setting change that tells a Store the plugins changed ([`tell_stores`]).
+pub const PLUGINS_CHANGED: &str = "pluginsChanged";
 
 /// Give every Store instance the settings queue as its apply callback, so an
 /// install is applied on the main thread like a settings change.
@@ -393,6 +395,17 @@ pub fn wire_store(providers: &mut [Box<dyn Provider>], queue: &SettingsQueue) {
 /// itself): look now rather than at the next check.
 fn apply_store_change(renderer: &mut AppRenderer) {
     follow_plugins_folder(renderer, true);
+}
+
+/// Tell the Store of every tab that the plugins changed, so none goes on listing what
+/// was installed before. Only the Store that did it knows by itself.
+fn tell_stores(renderer: &mut AppRenderer) {
+    let parked = renderer.tabs.iter_mut().flat_map(|t| &mut t.providers);
+    for p in renderer.providers.iter_mut().chain(parked) {
+        if p.name() == STORE {
+            p.on_setting_change(PLUGINS_CHANGED, "");
+        }
+    }
 }
 
 /// How often [`follow_plugins_folder`] looks at the plugin folders.
@@ -793,6 +806,73 @@ fn return_to_places(renderer: &mut AppRenderer, name: &str, places: Vec<Place>) 
     }
 }
 
+/// The names of the loaded programs, in the order of the root list.
+fn program_names(renderer: &AppRenderer) -> Vec<String> {
+    let names = renderer.providers.iter().map(|p| p.name().to_owned());
+    names.collect()
+}
+
+/// Move the undo history of every tab along with the programs, whose places in the root
+/// list were `before` until some came or went. An entry names its program by that place:
+/// left as it was, Ctrl+Z after an install went into the program that has the place now,
+/// at a level that program does not have. The steps of a program that is gone go too.
+fn move_timelines(renderer: &mut AppRenderer, before: &[String]) {
+    let now = program_names(renderer);
+    let place = |old: usize| {
+        let name = before.get(old)?;
+        now.iter().position(|n| n == name)
+    };
+    for timeline in &mut renderer.tab_timelines {
+        // `position` counts the undone entries, which are the last ones.
+        let undone_from = timeline.entries.len().saturating_sub(timeline.position);
+        let entries = std::mem::take(&mut timeline.entries);
+        for (i, mut entry) in entries.into_iter().enumerate() {
+            if move_entry(&mut entry, &place) {
+                timeline.entries.push(entry);
+            } else if i >= undone_from {
+                timeline.position -= 1;
+            }
+        }
+        // The next edit starts an entry of its own.
+        timeline.last_text_id = None;
+        timeline.coalesce_break = true;
+    }
+}
+
+/// Put `place` of each program position in `entry` in its place. `false` when one of the
+/// programs it names is gone.
+fn move_entry(
+    entry: &mut sicompass_sdk::timeline::TimelineEntry,
+    place: &dyn Fn(usize) -> Option<usize>,
+) -> bool {
+    use sicompass_sdk::ffon::IdArray;
+    use sicompass_sdk::timeline::TimelineEntry as E;
+    let move_id = |id: &mut IdArray| match id.get(0) {
+        Some(old) => place(old).map(|new| id.set(0, new)).is_some(),
+        None => true,
+    };
+    let move_idx = |idx: &mut usize| place(*idx).map(|new| *idx = new).is_some();
+    match entry {
+        E::Navigate {
+            provider_idx,
+            from_id,
+            to_id,
+            ..
+        } => move_idx(provider_idx) && move_id(from_id) && move_id(to_id),
+        E::TextChunk { id, .. } | E::Structural { id, .. } => move_id(id),
+        E::FsOp {
+            provider_idx, id, ..
+        }
+        | E::ImapOp {
+            provider_idx, id, ..
+        }
+        | E::ChatOp {
+            provider_idx, id, ..
+        } => move_idx(provider_idx) && move_id(id),
+        E::ProviderOp { provider_idx, .. } => move_idx(provider_idx),
+    }
+}
+
 /// Follow the plugin folders and the approvals, whoever changed them: this
 /// app's Store, another sicompass, the desicompass superkey (which shows the
 /// Store in a session), or the user by hand. A plugin installed and approved
@@ -857,6 +937,7 @@ pub fn follow_plugins_folder(renderer: &mut AppRenderer, force: bool) {
             _ => None,
         })
         .collect();
+    let programs_before = program_names(renderer);
     // Unload under the old manifests, so the right settings section goes.
     for change in &changes {
         if let PluginChange::Unload(name) | PluginChange::Reload(name) = change {
@@ -878,6 +959,8 @@ pub fn follow_plugins_folder(renderer: &mut AppRenderer, force: bool) {
     for (name, places) in places {
         return_to_places(renderer, &name, places);
     }
+    move_timelines(renderer, &programs_before);
+    tell_stores(renderer);
     rebuild_settings_ffon(renderer);
     sicompass_ui::list::create_list_current_layer(renderer);
     renderer.needs_redraw = true;
@@ -2724,6 +2807,36 @@ mod tests {
         disable_provider(&mut r, "a");
         assert_eq!(r.current_id.as_slice(), &[1, 4, 1]);
         assert_eq!(r.providers[1].name(), "c");
+    }
+
+    /// Undo steps follow their program when others come and go, and those of a program
+    /// that went go with it, undone or not.
+    #[test]
+    fn the_undo_history_moves_with_the_programs() {
+        use sicompass_sdk::timeline::{NavKind, TimelineEntry};
+        let step = |p: usize| TimelineEntry::Navigate {
+            provider_idx: p,
+            from_id: ids(&[p, 0]),
+            to_id: ids(&[p, 0, 3]),
+            from_path: Some("/".into()),
+            to_path: Some("/x".into()),
+            kind: NavKind::ArrowRight,
+        };
+        let mut r = AppRenderer::new();
+        for n in ["a", "b", "c", "settings"] {
+            register_provider(&mut r, Box::new(MockProv::new(n)));
+        }
+        let before = program_names(&r);
+        r.tab_timelines[0].entries = vec![step(2), step(1), step(3), step(1), step(2)];
+        // The last two are undone.
+        r.tab_timelines[0].position = 2;
+        disable_provider(&mut r, "b");
+        insert_provider_alphabetically(&mut r, Box::new(MockProv::new("aa")), None, None);
+        insert_provider_alphabetically(&mut r, Box::new(MockProv::new("ab")), None, None);
+        move_timelines(&mut r, &before);
+        assert_eq!(program_names(&r), ["a", "aa", "ab", "c", "settings"]);
+        assert_eq!(r.tab_timelines[0].entries, [step(3), step(4), step(3)]);
+        assert_eq!(r.tab_timelines[0].position, 1);
     }
 
     /// The program the cursor is in goes: the cursor goes back to the program

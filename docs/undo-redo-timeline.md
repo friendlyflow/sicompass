@@ -13,6 +13,11 @@ pinned in the root `Cargo.toml`, or from the SDK repo.
 Every variant except `TextChunk` and `Structural` also carries `provider_idx`,
 identifying which provider owns the action.
 
+A `provider_idx`, and the first index of an id, is a place in the root list. When
+a plugin is installed, updated or removed while the app runs, `move_timelines`
+(`src/programs.rs`) moves every tab's entries along, and drops those of a program
+that is gone.
+
 - `Navigate { provider_idx, from_id, to_id, from_path, to_path, kind }` —
   arrow-key cursor motion. **Consecutive presses coalesce**: a run of arrow
   keys within the same provider that does not change the path collapses into a

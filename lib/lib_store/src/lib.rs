@@ -73,6 +73,10 @@ pub const PLUGIN_INSTALLED: &str = "pluginInstalled";
 pub const PLUGIN_UPDATED: &str = "pluginUpdated";
 pub const PLUGIN_REMOVED: &str = "pluginRemoved";
 
+/// The setting change the app sends every tab's Store when a plugin came, went or was
+/// updated, whoever did that: the Store of another tab, an update, another process.
+pub const PLUGINS_CHANGED: &str = "pluginsChanged";
+
 /// The `settings.json` key where the Store records what the user approved, per
 /// plugin ([`approvals`]; the app reads it as `plugin_manifest::APPROVALS_KEY`,
 /// which a test keeps equal to this).
@@ -251,6 +255,12 @@ pub struct StoreProvider {
     apply_fn: Option<ApplyFn>,
     announcement: Option<String>,
     refresh: bool,
+    /// Counts up whenever what the Store shows may have changed, and `shown` is the count
+    /// each level was last fetched at, by path. The app keeps the levels the user walked
+    /// through and shows them again on Left without asking, so a level fetched before the
+    /// last change is refreshed when the user comes back to it (`needs_refresh`).
+    revision: u64,
+    shown: HashMap<String, u64>,
     /// Store > tiers.
     tiers: tiers::Tiers,
     /// Store > publish.
@@ -293,6 +303,8 @@ impl StoreProvider {
             apply_fn: None,
             announcement: None,
             refresh: false,
+            revision: 0,
+            shown: HashMap::new(),
             tiers: tiers::Tiers::new(http::http_fetch()),
             publish: publish::Publish::new(http::http_fetch()),
         }
@@ -437,6 +449,23 @@ impl StoreProvider {
             .settings_path()
             .map(Path::to_path_buf)
             .ok_or_else(|| "no settings folder on this system".to_owned())
+    }
+
+    /// Something the Store shows changed: the level on screen now, and the others when
+    /// the user gets there.
+    fn changed(&mut self) {
+        self.refresh = true;
+        self.revision += 1;
+    }
+
+    /// Keep a list that was just loaded. Programs with data here but not installed come
+    /// first, the ones the user is most likely looking for (stable, so the rest keep their
+    /// order). Only here, and not at every fetch: an install or uninstall leaves each
+    /// program on its row, where the cursor is.
+    fn keep_offers(&mut self, offers: Vec<Offer>) {
+        self.offers = offers;
+        let waiting = self.waiting_data(&self.installed());
+        self.offers.sort_by_key(|o| !waiting.contains(&o.name));
     }
 
     fn fire(&self, key: &str, value: &str) {
@@ -585,7 +614,7 @@ impl StoreProvider {
                 self.announcement = Some(line);
             }
         }
-        self.refresh = true;
+        self.changed();
     }
 
     /// The user approved a plugin copied in by hand, as it is now: record
@@ -656,14 +685,14 @@ impl StoreProvider {
         match done {
             Done::Kept { store, offers } => {
                 remember_issuers(&store.store);
-                self.offers = offers;
+                self.keep_offers(offers);
                 self.loaded = Some(Ok(store));
             }
             Done::Loaded { store, offers } => {
                 if let Ok(loaded) = &store {
                     remember_issuers(&loaded.store);
                 }
-                self.offers = offers;
+                self.keep_offers(offers);
                 self.loaded = Some(store);
             }
             Done::Installed {
@@ -702,7 +731,7 @@ impl StoreProvider {
                 self.announcement = Some(line);
             }
         }
-        self.refresh = true;
+        self.changed();
     }
 
     // ---- The tree -----------------------------------------------------------
@@ -826,10 +855,9 @@ impl StoreProvider {
             _ => {}
         }
         let installed = self.installed();
-        let waiting = self.waiting_data(&installed);
         // A plugin installed by hand is shown while it is installed, and after
         // an uninstall for as long as its data folder is on offer.
-        let mut shown: Vec<&Offer> = self
+        let shown: Vec<&Offer> = self
             .offers
             .iter()
             .filter(|o| {
@@ -838,9 +866,6 @@ impl StoreProvider {
                     || self.uninstalled.contains(&o.name)
             })
             .collect();
-        // Programs with data here but not installed come first, the ones the
-        // user is most likely looking for. Stable, so the rest keep their order.
-        shown.sort_by_key(|o| !waiting.contains(&o.name));
         if shown.is_empty() {
             out.push(FfonElement::new_str(localize::t("store-no-programs")));
         }
@@ -1172,6 +1197,7 @@ impl Provider for StoreProvider {
     }
 
     fn fetch(&mut self) -> Vec<FfonElement> {
+        self.shown.insert(self.current_path.clone(), self.revision);
         let segments: Vec<String> = self.segments().into_iter().map(str::to_owned).collect();
         match segments.as_slice() {
             [] => self.root(),
@@ -1204,6 +1230,21 @@ impl Provider for StoreProvider {
                     .unwrap_or_default()
             }
             _ => Vec::new(),
+        }
+    }
+
+    /// The row of the program or tier the user is inside, as it reads now: it carries the
+    /// state, which an install changes under the user. The app shows it above the entry.
+    fn fetch_subtree_parent_key(&mut self) -> Option<String> {
+        match self.segments().as_slice() {
+            [first, page] if Self::is_tiers(first) => tiers::Tiers::row_of(page),
+            [first, _] if Self::is_publish(first) => None,
+            [_programs, entry] => {
+                let name = entry.split_once(", ").map_or(*entry, |(n, _)| n);
+                let offer = self.offers.iter().find(|o| o.name == name)?;
+                Some(self.offer_key(offer, &self.installed()))
+            }
+            _ => None,
         }
     }
 
@@ -1245,7 +1286,7 @@ impl Provider for StoreProvider {
                 .on_button_press(function_name, self.tiers.store_url())
                 .is_some()
         {
-            self.refresh = true;
+            self.changed();
             return;
         }
         match function_name.split_once(':') {
@@ -1260,14 +1301,14 @@ impl Provider for StoreProvider {
             }
             _ => {}
         }
-        self.refresh = true;
+        self.changed();
     }
 
     fn tick(&mut self) -> bool {
         let tiers = self.tiers.tick();
         let publish = self.publish.tick();
         if tiers || publish {
-            self.refresh = true;
+            self.changed();
             return true;
         }
         let Some((_, rx)) = &self.job else {
@@ -1289,7 +1330,7 @@ impl Provider for StoreProvider {
                 if self.loaded.is_none() {
                     self.loaded = Some(Err("the store stopped unexpectedly".to_owned()));
                 }
-                self.refresh = true;
+                self.changed();
                 true
             }
         }
@@ -1300,7 +1341,8 @@ impl Provider for StoreProvider {
     }
 
     fn needs_refresh(&self) -> bool {
-        self.refresh
+        let shown = self.shown.get(&self.current_path).copied().unwrap_or(0);
+        self.refresh || shown < self.revision
     }
 
     fn clear_needs_refresh(&mut self) {
@@ -1339,11 +1381,19 @@ impl Provider for StoreProvider {
         }
         self.tiers.set_plugins(self.installed_manifests());
         let handled = self.tiers.commit(label, new);
+        // A redeemed token changes the tier's row in the list above its page.
+        if handled {
+            self.changed();
+        }
         self.announce_tier_settings();
         handled
     }
 
     fn on_setting_change(&mut self, key: &str, value: &str) {
+        if key == PLUGINS_CHANGED {
+            self.changed();
+            return;
+        }
         self.tiers.on_setting_change(key, value);
     }
 }

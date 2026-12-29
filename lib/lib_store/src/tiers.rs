@@ -202,6 +202,13 @@ impl Tiers {
             .map(|(id, _, _)| *id)
     }
 
+    /// The row of the page a path segment names, with its status now.
+    pub fn row_of(segment: &str) -> Option<String> {
+        let page = Self::page_of(segment)?;
+        let (_, title, tier_id) = PAGES.iter().find(|(id, _, _)| *id == page)?;
+        Some(Self::row_key(title, *tier_id))
+    }
+
     /// Below `tiers`: a page, or an object inside one.
     pub fn fetch_at(&mut self, segments: &[String]) -> Vec<FfonElement> {
         let Some((first, rest)) = segments.split_first() else {

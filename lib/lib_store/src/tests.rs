@@ -887,6 +887,47 @@ fn an_empty_data_folder_is_not_pointed_out() {
     );
 }
 
+/// The app shows a level it has again on Left without asking for it. After an install or
+/// uninstall the Store asks for a refresh of each such level once, when the user is there.
+#[test]
+fn the_levels_above_an_entry_are_refreshed_after_an_install() {
+    let (server, keys) = (Server::start(), keys());
+    server.serve_store(&keys, &keys.store_secret, &[]);
+    server.serve_release(&release(&keys, "1.0.0", ""));
+    let mut h = harness(&server, &keys);
+    // What the app does when a refresh is asked for.
+    let refreshed = |h: &mut Harness| {
+        let asked = h.store.needs_refresh();
+        if asked {
+            h.store.clear_needs_refresh();
+            h.store.fetch();
+        }
+        asked
+    };
+    h.open_programs();
+    h.store.push_path("demo, not installed");
+    h.store.fetch();
+    for button in ["install:demo", "uninstall:demo"] {
+        refreshed(&mut h);
+        assert!(!h.store.needs_refresh());
+        h.press(button);
+        assert!(refreshed(&mut h), "{button}: the entry");
+        assert!(!refreshed(&mut h), "{button}: once");
+        h.store.pop_path();
+        assert!(refreshed(&mut h), "{button}: the list above");
+        assert!(!refreshed(&mut h), "{button}: once");
+        h.store.pop_path();
+        assert!(refreshed(&mut h), "{button}: the top");
+        assert!(!refreshed(&mut h), "{button}: once");
+        h.store.push_path("programs");
+        assert!(!refreshed(&mut h), "{button}: seen already");
+        h.store.push_path("demo, whatever it is now");
+    }
+    // Another tab's Store, or an update, changed what is installed.
+    h.store.on_setting_change(PLUGINS_CHANGED, "");
+    assert!(refreshed(&mut h));
+}
+
 /// In the list, the program with data here says so in its row, comes first,
 /// and says inside that installing opens the data again. Once installed, the
 /// Store stops pointing.

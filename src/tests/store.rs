@@ -143,6 +143,7 @@ fn the_store_installs_a_plugin_into_the_running_app_and_removes_it() {
     );
     assert_eq!(programs::PLUGIN_UPDATED, sicompass_store::PLUGIN_UPDATED);
     assert_eq!(programs::PLUGIN_REMOVED, sicompass_store::PLUGIN_REMOVED);
+    assert_eq!(programs::PLUGINS_CHANGED, sicompass_store::PLUGINS_CHANGED);
     assert_eq!(
         sicompass::plugin_manifest::APPROVALS_KEY,
         sicompass_store::APPROVALS_KEY
