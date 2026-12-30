@@ -96,7 +96,9 @@ trait's default (`CannotAddHere` is `None` for a 1.0 plugin). The exception
 is a default only safe for a plugin that could have said no:
 `AllowsScrollPrefetch` is `true` in the trait and `false` for a plugin older
 than 1.2, because scroll mode (`S`) then calls `fetch` for levels the user has
-not opened, and a plugin whose fetch marks mail read must be able to refuse.
+not opened, and a plugin whose fetch marks mail read must be able to refuse. It
+opens with what the first few milliseconds load, and makes the other calls a few
+per frame, so a slow `fetch` holds up the page the user is already reading.
 
 ### Rows that read the same
 
@@ -124,7 +126,10 @@ by implementing `Plugin::extended_search`: it returns a walk (a closure over the
 path and its settings, not `self`), and the runtime runs it on a thread of its
 own (`StartExtendedSearch`). The app takes what it found every 100 ms
 (`TakeExtendedSearchItems`, at most 5 000 per take) and adds it to the list as
-the user types, so nothing waits on the walk. Leaving the search sends
+the user types, so nothing waits on the walk. The list reads depth first (a
+folder, everything in it, then the next folder), whatever order the walk goes in:
+the app puts each result under its folder, by `nav_path`. So a walk can go
+breadth first, which spends its budget on what is nearest. Leaving the search sends
 `StopExtendedSearch`, and the walk's next result is refused, which ends it. The
 runtime caps a walk at 200 000 results whatever the plugin's own budget.
 
