@@ -222,6 +222,7 @@ static SECTIONS: &[Node] = &[
                     Leaf("tutorial-sc-in-i"),
                     Leaf("tutorial-sc-in-a"),
                     Leaf("tutorial-sc-in-enter"),
+                    Leaf("tutorial-sc-in-typing"),
                     Leaf("tutorial-sc-in-backspace"),
                     Leaf("tutorial-sc-in-delete"),
                     Leaf("tutorial-sc-in-newline"),

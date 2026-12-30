@@ -42,9 +42,18 @@ get all of the following without writing any editing code:
 
 The field wraps at the content width, draws one rounded `selected` block behind
 the whole buffer, and announces itself to the screen reader like any other row.
-While you edit, every key says what it did: a move says the character, word or line
+While you edit, a move says the character, word or line
 it went to or over, and a delete says what it took out (`*` for each character in a
 `<password>`).
+
+On a Linux desktop that lets Orca hear the keyboard (the session bus has
+`org.freedesktop.a11y.Manager`), Orca is given the field as a real text field
+instead: its text, the lines on screen, the caret and the selection. Orca then says
+typing, moving and deleting by its own settings (echo by key, character, word or
+sentence), and the app says none of those. The app still says a paste and an indent.
+A `<password>` keeps its `*`, and its text is never handed to the screen reader. This
+is `AppRenderer::screen_reader_reads_field` and `accesskit_sdl::push_field` in
+sicompass-ui. A dashboard is not covered, since the app does not know its field.
 
 Use `<password>` instead of `<input>` for a secret. It edits identically and is
 drawn masked.
