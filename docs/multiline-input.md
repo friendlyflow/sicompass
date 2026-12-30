@@ -2,8 +2,8 @@
 
 How to give a provider or plugin a text field that edits well: long text that
 wraps, `Ctrl+Enter` for a new line, Up/Down that follow the lines on screen, a
-selection that follows them too, and one background block behind the whole
-field.
+selection that follows them too, and one shape round the whole field (a blue
+border in the app's own Insert mode, one background block in a dashboard).
 
 There is one implementation of all of that, and this page is about using it
 rather than writing another one. It comes in two forms:
@@ -177,7 +177,7 @@ fn insert_key(&mut self, key: DashboardKey) -> bool {
 
 - One layout (a single `Vec<InputLine>`) feeds drawing, caret, selection and
   Up/Down. If you compute wrapping twice, they will disagree on some input.
-- One background block for the field, not one per line.
+- In a dashboard, one background block for the field, not one per line.
 - Up on the first line goes to the start, Down on the last goes to the end.
 - A run of Up/Down keeps its column across short lines (`goal_col`).
 - Byte offsets for positions, characters for columns. Test with `é` and an
