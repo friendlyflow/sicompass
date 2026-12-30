@@ -5,6 +5,10 @@ opens the big view and starts it, Enter pauses and resumes, Escape stops, and Le
 and Right move over the pictures and videos of the row. A video with no `poster`
 shows its first picture in the row.
 
+The screen stays on while a video plays. Otherwise the desktop's own screensaver and
+lock work as usual (`follow_video_playback` in the renderer's `view.rs`). SDL would keep
+the screen on for as long as the window is open, so `render.rs` tells it not to.
+
 ## Where it lives
 
 - **The player is in the renderer** (`sicompass-ui`, `src/video.rs`): a decoder
