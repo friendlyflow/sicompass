@@ -42,6 +42,9 @@ get all of the following without writing any editing code:
 
 The field wraps at the content width, draws one rounded `selected` block behind
 the whole buffer, and announces itself to the screen reader like any other row.
+While you edit, every key says what it did: a move says the character, word or line
+it went to or over, and a delete says what it took out (`*` for each character in a
+`<password>`).
 
 Use `<password>` instead of `<input>` for a secret. It edits identically and is
 drawn masked.
