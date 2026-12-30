@@ -98,6 +98,24 @@ is a default only safe for a plugin that could have said no:
 than 1.2, because scroll mode (`S`) then calls `fetch` for levels the user has
 not opened, and a plugin whose fetch marks mail read must be able to refuse.
 
+### Rows that read the same
+
+Two rows of one list may say the same (two notes with one text), so a text does not
+always name a row. A plugin whose rows can do that puts an id of its own in front of
+each, outside the `<input>`: `<id>5</id><input>text</input>`. The id is never drawn. The
+app then
+
+- keeps the cursor on the row with that id when a list is read again, also when its text
+  has changed or it has moved, and puts it on the new row after an insert,
+- opens the right one. `push_path` gets the row's text, as always. If another row on the
+  level says the same, the app asks `fetch_subtree_parent_key` which row was opened, and
+  if that answers with another id it takes the push back (`pop_path`) and sends the whole
+  row to `push_path`, id and all. So: accept both forms in `push_path`, and answer
+  `fetch_subtree_parent_key` with the row exactly as it is in the list.
+
+A plugin without ids gets only texts, and of several equal rows the app takes the one
+nearest to where the cursor was.
+
 ### Ctrl+F below what the user opened
 
 Extended search (Ctrl+F) lists the tree the app holds, which for most plugins

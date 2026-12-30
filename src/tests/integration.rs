@@ -18930,6 +18930,44 @@ fn ctrl_a_writes_a_note_to_disk() {
     );
 }
 
+/// A pasted note is saved as it is, of several lines too. It used to be dropped unless
+/// something was typed after the paste, a colon for example.
+#[test]
+fn a_pasted_note_is_written_to_disk() {
+    let (mut r, tmp) = harness_with_notes();
+    press_right(&mut r);
+    let text = "first line: one\n+ second --> two\nlast line?";
+
+    press_ctrl(&mut r, Keycode::A);
+    sicompass::handlers::insert_pasted_text(&mut r, text);
+    press_enter(&mut r);
+    sicompass::list::create_list_current_layer(&mut r);
+
+    assert_eq!(focused_row(&r), format!("-i {text}"), "{:?}", screen(&r));
+    assert_eq!(
+        std::fs::read_to_string(tmp.path().join("notes").join("0001")).unwrap(),
+        text
+    );
+}
+
+/// What Delete takes out of a new note stays out.
+#[test]
+fn delete_in_a_new_note_reaches_the_disk() {
+    let (mut r, tmp) = harness_with_notes();
+    press_right(&mut r);
+
+    press_ctrl(&mut r, Keycode::A);
+    type_text(&mut r, "xmilk");
+    press(&mut r, Keycode::Home);
+    press(&mut r, Keycode::Delete);
+    press_enter(&mut r);
+
+    assert_eq!(
+        std::fs::read_to_string(tmp.path().join("notes").join("0001")).unwrap(),
+        "milk"
+    );
+}
+
 #[test]
 fn ctrl_d_deletes_a_note_and_ctrl_z_brings_it_back() {
     let (mut r, tmp) = harness_with_notes();
@@ -19220,6 +19258,170 @@ fn ctrl_i_leaves_the_cursor_on_the_inserted_note() {
         "-i zeroth",
         "Ctrl+I inserts before the cursor"
     );
+}
+
+/// The cursor is put back by the note's text, and another note may read the same: it
+/// lands on the one just added, not on the first of them.
+#[test]
+fn a_note_that_reads_like_another_gets_the_cursor() {
+    let at = |r: &AppRenderer| r.current_id.last().unwrap();
+    let (mut r, _tmp) = harness_with_notes();
+    press_right(&mut r);
+    // Row 0 is the header.
+    add_note(&mut r, "same\ntext");
+    assert_eq!(at(&r), 1);
+    add_note(&mut r, "same\ntext:");
+    assert_eq!((at(&r), r.list_index), (2, 2), "{:?}", screen(&r));
+    assert_eq!(focused_row(&r), "+i same\ntext");
+    add_note(&mut r, "same\ntext");
+    assert_eq!((at(&r), r.list_index), (3, 3), "{:?}", screen(&r));
+
+    // Ctrl+I puts it before the row the cursor is on.
+    press_ctrl(&mut r, Keycode::I);
+    type_text(&mut r, "same\ntext:");
+    press_enter(&mut r);
+    assert_eq!((at(&r), r.list_index), (3, 3), "{:?}", screen(&r));
+    assert_eq!(focused_row(&r), "+i same\ntext");
+}
+
+/// Nor does a line added inside the second of two such notes end up shown in the first.
+#[test]
+fn a_line_added_in_the_second_of_two_equal_notes_stays_there() {
+    let (mut r, tmp) = harness_with_notes();
+    press_right(&mut r);
+    add_note(&mut r, "same:");
+    add_note(&mut r, "same:");
+    assert_eq!(r.current_id.last(), Some(2), "{:?}", screen(&r));
+    press_right(&mut r);
+    sicompass::list::create_list_current_layer(&mut r);
+
+    add_note(&mut r, "milk");
+    add_note(&mut r, "bread");
+    assert_eq!(r.current_id.get(1), Some(2), "still in the second note");
+    assert_eq!(focused_row(&r), "-i bread", "{:?}", screen(&r));
+    let notes = tmp.path().join("notes");
+    let line = |f: &str| std::fs::read_to_string(notes.join(f)).ok();
+    assert_eq!(line("0002.d/0002").as_deref(), Some("bread"));
+    assert_eq!(line("0001.d/0001"), None);
+
+    press_left(&mut r);
+    assert_eq!(r.current_id.last(), Some(2), "back on the second note");
+}
+
+/// Three notes that read the same, a plain one between two that hold a line each.
+fn notes_that_read_the_same() -> (AppRenderer, TempDir) {
+    let (mut r, tmp) = harness_with_notes();
+    press_right(&mut r);
+    // Row 0 is the header.
+    for (text, line) in [
+        ("same:", Some("in the first")),
+        ("same", None),
+        ("same:", Some("in the last")),
+    ] {
+        add_note(&mut r, text);
+        if let Some(line) = line {
+            press_right(&mut r);
+            sicompass::list::create_list_current_layer(&mut r);
+            add_note(&mut r, line);
+            press_left(&mut r);
+            sicompass::list::create_list_current_layer(&mut r);
+        }
+    }
+    assert_eq!(
+        notes_on_screen(&r),
+        vec!["+i same", "-i same", "+i same"],
+        "{:?}",
+        screen(&r)
+    );
+    (r, tmp)
+}
+
+/// Put the cursor on the row at `row` of the list on screen.
+fn focus_index(r: &mut AppRenderer, row: usize) {
+    r.current_id = r.total_list[row].id.clone();
+    r.list_index = row;
+}
+
+/// Notes are told which one was opened by its id, not only by a text others share.
+#[test]
+fn each_of_several_equal_notes_opens_its_own_lines() {
+    // From the store too, where no level has been visited yet.
+    for restart in [false, true] {
+        let (mut r, tmp) = notes_that_read_the_same();
+        if restart {
+            r = notes_app_at(tmp.path());
+            press_right(&mut r);
+            sicompass::list::create_list_current_layer(&mut r);
+        }
+        for (row, line) in [(1, "in the first"), (3, "in the last"), (1, "in the first")] {
+            focus_index(&mut r, row);
+            press_right(&mut r);
+            sicompass::list::create_list_current_layer(&mut r);
+            assert_eq!(notes_on_screen(&r), vec![format!("-i {line}")]);
+            press_left(&mut r);
+            sicompass::list::create_list_current_layer(&mut r);
+            assert_eq!(r.current_id.last(), Some(row), "back on the note it was");
+        }
+    }
+}
+
+/// What is written in the first of them is saved in the first of them.
+#[test]
+fn a_line_added_in_the_first_of_several_equal_notes_is_saved_there() {
+    let (_r, tmp) = notes_that_read_the_same();
+    let mut r = notes_app_at(tmp.path());
+    press_right(&mut r);
+    sicompass::list::create_list_current_layer(&mut r);
+    focus_index(&mut r, 1);
+    press_right(&mut r);
+    sicompass::list::create_list_current_layer(&mut r);
+    focus_row(&mut r, "in the first");
+    add_note(&mut r, "more");
+    assert_eq!(notes_on_screen(&r), vec!["-i in the first", "-i more"]);
+    let line = |f: &str| std::fs::read_to_string(tmp.path().join("notes").join(f)).ok();
+    assert_eq!(line("0001.d/0002").as_deref(), Some("more"));
+    assert_eq!(line("0003.d/0002"), None);
+}
+
+/// A tab closed inside the last of them opens there again.
+#[test]
+fn a_tab_inside_one_of_several_equal_notes_is_restored_there() {
+    let (mut r, tmp) = notes_that_read_the_same();
+    focus_index(&mut r, 3);
+    press_right(&mut r);
+    let saved_path = r.providers[0].current_path().to_owned();
+    let saved_id: Vec<usize> = r.current_id.as_slice().to_vec();
+    drop(r);
+
+    let mut r = notes_app_at(tmp.path());
+    let tabs = serde_json::json!([{ "id": saved_id, "path": saved_path, "program": "notes" }]);
+    let section = serde_json::json!({ "tabs": tabs.to_string(), "activeTab": "0" });
+    sicompass::programs::apply_tabs_section(&mut r, section.as_object().unwrap());
+    sicompass::list::create_list_current_layer(&mut r);
+    assert_eq!(r.current_id.get(1), Some(3));
+    assert_eq!(notes_on_screen(&r), vec!["-i in the last"]);
+}
+
+/// The search loads what is inside each of them, and goes to the one it was in.
+#[test]
+fn a_search_finds_the_line_in_the_right_one_of_several_equal_notes() {
+    for (line, row) in [("in the first", 1), ("in the last", 3)] {
+        let (_r, tmp) = notes_that_read_the_same();
+        let mut r = notes_app_at(tmp.path());
+        press_right(&mut r);
+        sicompass::list::create_list_current_layer(&mut r);
+        press_ctrl(&mut r, Keycode::F);
+        type_text(&mut r, line);
+        press_enter(&mut r);
+        sicompass::list::create_list_current_layer(&mut r);
+        assert_eq!(r.current_id.get(1), Some(row), "{line}: {:?}", screen(&r));
+        assert_eq!(notes_on_screen(&r), vec![format!("-i {line}")]);
+
+        // The provider is in that note as well: a line added there lands there.
+        add_note(&mut r, "more");
+        let saved = tmp.path().join("notes").join(format!("000{row}.d/0002"));
+        assert_eq!(std::fs::read_to_string(saved).ok().as_deref(), Some("more"));
+    }
 }
 
 /// The same, one level down, where the list also opens with its meta row — so

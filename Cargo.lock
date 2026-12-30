@@ -4272,7 +4272,7 @@ dependencies = [
 [[package]]
 name = "sicompass-ui"
 version = "0.2.13"
-source = "git+https://github.com/friendlyflow/sicompass-ui?rev=4b3a3c6bdffb2fce044cc7ebb1a8d388ddc16614#4b3a3c6bdffb2fce044cc7ebb1a8d388ddc16614"
+source = "git+https://github.com/friendlyflow/sicompass-ui?rev=110b45eaa8ae874e80dd7d9335459daff2721730#110b45eaa8ae874e80dd7d9335459daff2721730"
 dependencies = [
  "accesskit",
  "accesskit_macos",
