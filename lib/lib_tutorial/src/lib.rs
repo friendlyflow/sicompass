@@ -1513,9 +1513,9 @@ mod tests {
         let marks = elems
             .iter()
             .filter_map(|e| e.as_str())
-            .find(|r| r.contains("arrow right"))
+            .find(|r| r.contains("says ra,"))
             .expect("a row about the marks");
-        for said in ["arrow right", "dash", "arrow left"] {
+        for said in ["says ra,", "ra l", "does not say the dash", "says la."] {
             assert!(marks.contains(said), "{marks}");
         }
     }

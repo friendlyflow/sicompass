@@ -82,7 +82,7 @@ tutorial-pt-button-how = A click on a button presses it. Click the button below,
 tutorial-pt-button = Click this button: <button>demo</button>press me
 tutorial-pt-open-how = A click on a line with an arrow right goes inside it. Click the line below.
 tutorial-pt-open = Click me to step inside
-tutorial-pt-inside = You clicked your way in. Now click the line at the top, the one with the arrow left, to come back out.
+tutorial-pt-inside = You clicked your way in. Now click the line at the top, the one with the left arrow, to come back out.
 tutorial-pt-field-how = A click on a text field starts editing it, and the caret goes where you clicked. Click the field below, then click again inside it to move the caret, or drag to select.
 tutorial-pt-field = Click into me: <input>hello world</input>
 tutorial-pt-field-keep = Double click: in a text field it keeps what you typed, as Enter does. A click on another line keeps it too, and a click beside the list throws it away, as Escape does.
@@ -121,7 +121,7 @@ tutorial-prog-settings = Settings: always the last item at the root. It configur
 # ---------------------------------------------------------------------------
 tutorial-sec-playground = Interactive playground
 tutorial-play-intro = A hands-on playground for the interactive element types Sicompass supports. Try each one as you go.
-tutorial-play-marks = A right arrow at the start of a row means there is more inside, and your screen reader says arrow right. A dash means there is nothing inside, and it says dash. A left arrow before the name of the parent means Left goes back, and it says arrow left. After the mark, a letter says what kind of row it is: i an input, c a checkbox, R a group of choices and r a choice in it, b a button, l a link, p a picture and v a video. More letters say what a row holds, such as l when a checkbox holds a link.
+tutorial-play-marks = A right arrow at the start of a row means there is more inside, and your screen reader says ra, before the letters of the row, such as ra l for a link. A dash means there is nothing inside, and it does not say the dash. A left arrow before the name of the parent means Left goes back, and it says la. After the mark, a letter says what kind of row it is: i an input, c a checkbox, R a group of choices and r a choice in it, b a button, l a link, p a picture and v a video. More letters say what a row holds, such as l when a checkbox holds a link.
 tutorial-play-checkbox = <checkbox checked>Checkboxes toggle with Enter (this one starts checked)
 tutorial-play-button = Buttons run an action with Enter, try this one: <button>demo</button>activate me
 tutorial-play-button-pressed = You activated the demo button. This one does nothing, it is here so you can practice.
