@@ -21441,3 +21441,92 @@ fn wordprocessor_enter_picks_the_page_size_in_the_header() {
         "Letter"
     );
 }
+
+// ---------------------------------------------------------------------------
+// Goto mode (`g`)
+// ---------------------------------------------------------------------------
+
+/// The tabs as `settings.json` has them, by the program each is in.
+fn saved_tab_programs(h: &Harness) -> Vec<String> {
+    let text = std::fs::read_to_string(h.settings_path()).unwrap_or_default();
+    let config: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+    let tabs = config["sicompass"]["tabs"].as_str().unwrap_or("[]");
+    let tabs: Vec<serde_json::Value> = serde_json::from_str(tabs).unwrap();
+    tabs.iter()
+        .map(|t| t["program"].as_str().unwrap_or("").to_owned())
+        .collect()
+}
+
+#[test]
+fn goto_opens_another_program_in_a_tab_and_leaves_the_folder() {
+    let mut h = Harness::new();
+    register_content(&mut h.renderer, fs_plugin("texteditor"));
+    let files = h.provider_idx("filebrowser").unwrap();
+    let editor = h.provider_idx("texteditor").unwrap();
+    navigate_to_provider(h.r(), files);
+    press_right(h.r());
+    focus_row(h.r(), "subdir");
+    press_right(h.r());
+    let at = h.renderer.current_id.clone();
+    let folder = h.renderer.providers[files].current_path().to_owned();
+    assert!(folder.ends_with("subdir"), "{folder}");
+    assert_eq!(saved_tab_programs(&h), ["filebrowser"]);
+
+    press(h.r(), Keycode::G);
+    assert_eq!(h.renderer.coordinate, Coordinate::Goto);
+    assert_eq!(h.renderer.current_id.as_slice(), [files]);
+    let name = h.renderer.providers[editor].display_name().to_owned();
+    type_text(h.r(), &name);
+    assert_eq!(h.renderer.current_id.as_slice(), [editor]);
+    assert_eq!(
+        saved_tab_programs(&h),
+        ["filebrowser"],
+        "a tab that is still being chosen is not saved"
+    );
+
+    press_enter(h.r());
+    assert_eq!(h.renderer.coordinate, Coordinate::General);
+    assert_eq!(h.renderer.current_id.as_slice(), [editor, 0]);
+    assert_eq!(saved_tab_programs(&h), ["filebrowser", "texteditor"]);
+
+    press_ctrl(h.r(), Keycode::_1);
+    assert_eq!(h.renderer.current_id, at);
+    assert_eq!(h.renderer.providers[files].current_path(), folder);
+}
+
+#[test]
+fn goto_from_a_shell_and_escape_is_back_in_the_shell() {
+    let mut h = Harness::new();
+    register_content(&mut h.renderer, fs_plugin("terminal"));
+    let terminal = h.provider_idx("terminal").unwrap();
+    navigate_to_provider(h.r(), terminal);
+    press_right(h.r());
+    sicompass::handlers::handle_colon(h.r());
+    assert_eq!(h.renderer.coordinate, Coordinate::SessionFirstCommand);
+    let pid = h.renderer.providers[terminal].process_id();
+    assert!(pid.is_some());
+    let at = h.renderer.current_id.clone();
+
+    press(h.r(), Keycode::G);
+    assert_eq!(h.renderer.coordinate, Coordinate::Goto);
+    press_right(h.r());
+    assert_eq!(
+        h.renderer.providers[terminal].process_id(),
+        None,
+        "the new tab's terminal has started no shell"
+    );
+    press_escape(h.r());
+    assert_eq!(h.renderer.coordinate, Coordinate::SessionFirstCommand);
+    assert_eq!(h.renderer.tabs.len(), 1);
+    assert_eq!(h.renderer.current_id, at);
+    assert_eq!(h.renderer.providers[terminal].process_id(), pid);
+}
+
+/// Put a provider in front of the settings, which are always the last.
+fn register_content(renderer: &mut AppRenderer, provider: Box<dyn Provider>) {
+    register(renderer, provider);
+    let last = renderer.providers.len() - 1;
+    renderer.providers.swap(last - 1, last);
+    renderer.ffon.swap(last - 1, last);
+    sicompass::list::create_list_current_layer(renderer);
+}

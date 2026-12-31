@@ -64,6 +64,7 @@ tutorial-sc-tab-new = Ctrl+T: open a new tab. Ctrl+Shift+T: close the current ta
 tutorial-sc-tab-mru = Ctrl+Tab and Ctrl+Shift+Tab: step through tabs in most-recently-used order.
 tutorial-sc-tab-number = Ctrl+1 through Ctrl+9: jump straight to a tab by its number.
 tutorial-sc-tab-palette = t: open the tab switcher palette. Its first row, new tab, opens a new tab. Delete or Ctrl+D closes the highlighted tab.
+tutorial-sc-tab-goto = g: goto mode, go anywhere without losing your place. It opens a new tab on the list of your programs. Type to narrow the list down, Right goes into a line and Left goes back out. Enter puts the new tab inside the line you are on, or on it when there is nothing inside, and Escape closes the new tab again. The tab you came from stays as it was, also with a program running in it.
 tutorial-sc-tab-controls = c: open the window controls palette, minimize, maximize, or close the window.
 tutorial-sc-files = Files, undo, and save
 tutorial-sc-file-undo = Ctrl+Z: undo. Ctrl+Shift+Z: redo. Each tab keeps its own timeline.

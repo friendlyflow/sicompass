@@ -55,6 +55,7 @@ tutorial-sc-tab-new = Ctrl+T : ouvre un nouvel onglet. Ctrl+Shift+T : ferme l'on
 tutorial-sc-tab-mru = Ctrl+Tab et Ctrl+Shift+Tab : parcourent les onglets dans l'ordre d'utilisation la plus récente.
 tutorial-sc-tab-number = Ctrl+1 à Ctrl+9 : sautent directement à un onglet par son numéro.
 tutorial-sc-tab-palette = t : ouvre la palette du sélecteur d'onglets. Sa première ligne, nouvel onglet, ouvre un nouvel onglet. Suppr ou Ctrl+D ferme l'onglet sélectionné.
+tutorial-sc-tab-goto = g : mode goto, allez n'importe où sans perdre votre place. Un nouvel onglet s'ouvre sur la liste de vos programmes. Tapez pour réduire la liste, Droite entre dans une ligne et Gauche en ressort. Enter place le nouvel onglet dans la ligne où vous êtes, ou dessus quand elle ne contient rien, et Escape referme le nouvel onglet. L'onglet d'où vous venez reste comme il était, même si un programme y tourne.
 tutorial-sc-tab-controls = c : ouvre la palette des contrôles de fenêtre, réduire, agrandir ou fermer la fenêtre.
 tutorial-sc-files = Fichiers, annulation et enregistrement
 tutorial-sc-file-undo = Ctrl+Z : annule. Ctrl+Shift+Z : refait. Chaque onglet garde sa propre chronologie.

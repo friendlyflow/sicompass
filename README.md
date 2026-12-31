@@ -163,6 +163,7 @@ the icon.
 - **Unambiguous focus**: you always know where the focus is, no guessing
 - **Flat interface**: no popups, dialogs, or overlays, everything is navigated inline in the list you are on
 - **Keyboard-first**: your hands never leave the keyboard, with tabbed workspaces and letter-driven command palettes
+- **Go anywhere, keep your place**: g opens a new tab on the list of your programs, you type and walk to where you want to be, and the tab you came from stays as it was
 - **Nothing you copied is lost**: ctrl+shift+v lists the last 32 things you cut or copied, text, rows and files, and you type to find the one to paste. They are still there after a restart, and passwords never go in
 - **Mouse and touch too**: a click uses a line at once, a click on the line above the list goes back, a right click is Escape, and a swipe goes back or in. The tutorial teaches it all
 - **Native accessibility**: built-in screen reader support on Linux, macOS, and Windows

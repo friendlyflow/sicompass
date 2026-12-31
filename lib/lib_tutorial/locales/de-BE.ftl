@@ -55,6 +55,7 @@ tutorial-sc-tab-new = Strg+T: öffnet einen neuen Reiter. Strg+Umschalt+T: schli
 tutorial-sc-tab-mru = Strg+Tab und Strg+Umschalt+Tab: durchlaufen die Reiter in der Reihenfolge der zuletzt verwendeten.
 tutorial-sc-tab-number = Strg+1 bis Strg+9: springen direkt zu einem Reiter nach seiner Nummer.
 tutorial-sc-tab-palette = t: öffnet die Reiterumschalter-Palette. Die erste Zeile, neuer Reiter, öffnet einen neuen Reiter. Entf oder Strg+D schließt den markierten Reiter.
+tutorial-sc-tab-goto = g: Goto-Modus, gehen Sie überallhin, ohne Ihren Platz zu verlieren. Ein neuer Reiter öffnet sich auf der Liste Ihrer Programme. Tippen Sie, um die Liste einzugrenzen, Rechts geht in eine Zeile hinein und Links wieder heraus. Enter setzt den neuen Reiter in die Zeile, auf der Sie sind, oder auf sie, wenn nichts darin ist, und Escape schließt den neuen Reiter wieder. Der Reiter, aus dem Sie kommen, bleibt, wie er war, auch wenn ein Programm darin läuft.
 tutorial-sc-tab-controls = c: öffnet die Fenstersteuerungs-Palette, minimieren, maximieren oder schließen Sie das Fenster.
 tutorial-sc-files = Dateien, Rückgängig und Speichern
 tutorial-sc-file-undo = Strg+Z: rückgängig. Strg+Umschalt+Z: wiederholen. Jeder Reiter behält seine eigene Zeitleiste.

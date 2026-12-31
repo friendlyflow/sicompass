@@ -56,6 +56,7 @@ tutorial-sc-tab-new = Ctrl+T: open een nieuw tabblad. Ctrl+Shift+T: sluit het hu
 tutorial-sc-tab-mru = Ctrl+Tab en Ctrl+Shift+Tab: doorloop tabbladen in volgorde van meest recent gebruikt.
 tutorial-sc-tab-number = Ctrl+1 tot en met Ctrl+9: spring rechtstreeks naar een tabblad via zijn nummer.
 tutorial-sc-tab-palette = t: open het tabbladwisselaar-palet. De eerste rij, nieuw tabblad, opent een nieuw tabblad. Delete of Ctrl+D sluit het gemarkeerde tabblad.
+tutorial-sc-tab-goto = g: goto-modus, ga overal naartoe zonder je plaats kwijt te raken. Er opent een nieuw tabblad op de lijst van je programma's. Typ om de lijst in te korten, Rechts gaat een regel in en Links gaat er weer uit. Enter zet het nieuwe tabblad in de regel waar je op staat, of erop als er niets in zit, en Escape sluit het nieuwe tabblad weer. Het tabblad waar je vandaan komt blijft zoals het was, ook als er een programma in draait.
 tutorial-sc-tab-controls = c: open het vensterbedieningspalet, minimaliseer, maximaliseer of sluit het venster.
 tutorial-sc-files = Bestanden, ongedaan maken en bewaren
 tutorial-sc-file-undo = Ctrl+Z: ongedaan maken. Ctrl+Shift+Z: opnieuw. Elk tabblad houdt zijn eigen tijdlijn bij.

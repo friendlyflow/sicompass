@@ -252,6 +252,7 @@ static SECTIONS: &[Node] = &[
                     Leaf("tutorial-sc-tab-mru"),
                     Leaf("tutorial-sc-tab-number"),
                     Leaf("tutorial-sc-tab-palette"),
+                    Leaf("tutorial-sc-tab-goto"),
                     Leaf("tutorial-sc-tab-controls"),
                 ],
             },
@@ -1151,6 +1152,16 @@ mod tests {
                 "general shortcuts must mention {token}, got:\n{text}"
             );
         }
+    }
+
+    #[test]
+    fn test_tabs_group_has_goto_mode_after_the_tab_switcher() {
+        let mut p = provider();
+        p.set_current_path("/Shortcuts at a glance/Tabs and window");
+        let elems = p.fetch();
+        let lines: Vec<&str> = elems.iter().filter_map(|e| e.as_str()).collect();
+        let t = lines.iter().position(|s| s.starts_with("t:")).unwrap();
+        assert!(lines[t + 1].starts_with("g:"), "{lines:?}");
     }
 
     #[test]
