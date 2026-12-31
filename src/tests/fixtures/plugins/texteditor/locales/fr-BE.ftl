@@ -16,6 +16,7 @@ texteditor-error-save = impossible d'enregistrer { $name } : { $err }
 texteditor-error-add-here = impossible d'ajouter dans { $path } : { $err }
 texteditor-error-change-here = impossible de modifier { $path } : { $err }
 texteditor-error-reason-permission-denied = permission refusée
+texteditor-error-reason-exists = il y en a déjà un avec ce nom
 texteditor-error-reason-unreadable = le fichier ne peut pas être lu
 texteditor-error-reason-line-gone = cette ligne n'est plus dans le fichier
 
@@ -40,3 +41,4 @@ texteditor-setting-path = chemin de l'éditeur de texte
 texteditor-radio-line-numbers = numéros de ligne
 
 texteditor-tutorial = Éditeur de texte, depuis le store : appuyez sur Droite sur un fichier pour ouvrir son contenu sous forme d'arbre et modifier les lignes sur place. Dans un dossier, Ctrl+A ou Ctrl+I et un nom crée un fichier, et un nom qui se termine par deux-points crée un dossier. Chaque changement est sur la chronologie d'annulation.
+texteditor-tutorial-2 = Mode visuel, pour les lignes et pour les fichiers : appuyez sur v et chaque ligne reçoit une case à cocher. Entrée coche une ligne, Shift+Haut et Shift+Bas cochent en avançant, Ctrl+A coche tout, et f cherche. Dans la recherche aussi, Ctrl+A coche les lignes affichées. Ensuite i ou a modifie toutes les lignes cochées à la fois, depuis leur début ou depuis leur fin. Après i, tapez deux barres obliques pour faire un commentaire de chaque ligne cochée. Suppr, Ctrl+X et Ctrl+C agissent sur toutes les lignes cochées, Ctrl+V les colle après la ligne où vous êtes, et Ctrl+Z annule toute l'étape.

@@ -60,7 +60,7 @@ Each message is a little-endian `u32` byte count, then the message in postcard
 carries an id and its reply names it.
 
 1. The plugin speaks first: `Hello { protocol, name }`. The app refuses a plugin
-   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.8`) and
+   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.9`) and
    says "update it from the Store". It keeps the version the plugin named
    (`Channel::speaks`).
 2. The app calls with `Call { id, request }`. There is one `Request` per thing a
@@ -78,7 +78,10 @@ carries an id and its reply names it.
    (`Plugin::dashboard_rules`). A box-drawing glyph would take a whole row of
    its own for each line. And (1.8) `FieldActions` and `ApplyFieldAction`,
    what Ctrl+: in Insert offers to do with the field being edited and its
-   highlighted text, see [Ctrl+: in a field](#ctrl-in-a-field) below.
+   highlighted text, see [Ctrl+: in a field](#ctrl-in-a-field) below. And (1.9)
+   `VisualHere`, `VisualBegin`, `VisualEnd`, `PasteRows`, `StartFileJob`,
+   `TakeFileJob` and `StopFileJob`, one action on many rows and files moved in
+   the background, see [Visual mode](#visual-mode-many-rows-at-once) below.
    The plugin answers with `Reply { id, response, moved_to }`.
    `moved_to` is where the plugin is now, when the call moved it (a command, an
    edit, a shell's `cd`), so `current_path` never needs a call.
@@ -245,6 +248,38 @@ plain text. The plugin merges it back into its own markup. The word processor
 does: an action such as bold changes the paragraph and saves it at once
 (through its own undo entry), says so, and asks for a refresh, which the list
 shows when Insert ends. The field keeps the same text and selection.
+
+### Visual mode: many rows at once
+
+`v` puts a checkbox on every row of a list, and one action works on all checked
+ones. The app draws the boxes and does the checking, the search and the shared
+edit. A 1.9 plugin says where it is offered and does the work row by row:
+
+- `Plugin::visual_here`: whether the current path has it. Rows without an
+  `<input>` get no box.
+- `Plugin::visual_begin` and `visual_end` stand around the calls of one action
+  (`commit_edit`, `delete_item`, `paste_rows`, and `undo` or `redo` of each), so a
+  plugin that writes a whole file for every change writes once, in `visual_end`.
+  An error there means nothing was written, and the app records no undo step.
+  Rows are deleted from the last to the first, so an address by line number
+  stays right.
+- `Plugin::paste_rows(after, rows)`: insert whole rows with everything under them
+  after the row `after`, and record the undo in `take_timeline_entries`. The rows
+  may come from another program.
+- `Plugin::file_desk`: for a plugin whose rows are files. With
+  `desktop::Trash` in it, the runtime copies, cuts, deletes and restores files
+  itself (`sicompass_sdk::file_job`) on a thread of its own, for one row as
+  well as for many, and the plugin has nothing more to write. The app follows the
+  job with `TakeFileJob` and shows how far it is. `delete_item` and `copy_item`
+  are then only called by an older app.
+
+What the plugin records between the two calls becomes one `TimelineEntry::Visual`
+(see [undo-redo-timeline.md](undo-redo-timeline.md)). A plugin older than 1.9 is
+never asked: it has no visual mode, and its files go through `delete_item` and
+`copy_item`, which the window waits for.
+
+A rename must never land on another entry. `std::fs::rename` replaces a file
+without a word on Linux and macOS, so use `file_job::rename_new`.
 
 ### What a plugin asks the app
 

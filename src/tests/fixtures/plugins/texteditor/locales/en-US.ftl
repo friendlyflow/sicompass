@@ -17,6 +17,7 @@ texteditor-error-add-here = cannot add to { $path }: { $err }
 texteditor-error-change-here = cannot change { $path }: { $err }
 # The { $err } of the messages above when the system refused for lack of rights.
 texteditor-error-reason-permission-denied = permission denied
+texteditor-error-reason-exists = there is one with that name already
 texteditor-error-reason-unreadable = the file cannot be read
 texteditor-error-reason-line-gone = that line is no longer in the file
 
@@ -43,3 +44,4 @@ texteditor-radio-line-numbers = line numbers
 # The tutorial's paragraphs about this program, under its programs section:
 # <name>-tutorial, then <name>-tutorial-2 and so on, read until one is missing.
 texteditor-tutorial = Text editor, from the Store: press Right on a file to open its contents as a tree and edit the lines inline. In a folder, Ctrl+A or Ctrl+I and a name makes a file, and a name ending in a colon makes a folder. Every change is on the undo timeline.
+texteditor-tutorial-2 = Visual mode, for lines and for files: press v and each row gets a checkbox. Enter checks a row, Shift+Up and Shift+Down check as you move, Ctrl+A checks all, and f searches. In the search too, Ctrl+A checks the rows it shows. Then i or a edits all checked rows at once, from their start or from their end. With i, type two slashes to turn every checked line into a comment. Delete, Ctrl+X and Ctrl+C work on all checked rows, Ctrl+V pastes them after the row you are on, and Ctrl+Z takes back the whole step.

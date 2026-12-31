@@ -47,6 +47,25 @@ that is gone.
 - `ProviderOp { provider_idx, command, payload, label }` — catch-all for
   simple in-process toggles (settings radio/checkbox, etc.). Ops with
   non-trivial side effects use a typed variant instead.
+- `Visual { id, label, entries }` — what one action in visual mode did to many
+  rows, undone and redone as one step: last to first, and first to last. The
+  entries are any of the above. Lines and names are `ProviderOp`s or renames, run
+  between the provider's `visual_begin` and `visual_end`. Files are `FsOp`s, one
+  for each file, and a single file deleted, cut or pasted in general mode is a
+  `Visual` with one entry too.
+
+### Files, in the background
+
+`sicompass-ui`'s `file_jobs.rs` runs deletes, cuts and pastes, and their undo and
+redo, as jobs on the plugin's own thread (`sicompass_sdk::file_job`). The `Visual`
+entry is on the timeline from the start, and `id` ties the job to it. In each
+`FsOp`, `side_effect` is not `None` exactly while the file is deleted or copied.
+A job works out its steps from that when it starts and writes back what it did,
+so Ctrl+Z on a running job only stops it and queues an undo, which puts back what
+was done and nothing else. A step where nothing was done is taken off again.
+
+The files of one job share `64 MiB` of snapshots, on top of the 4 MiB each. What
+does not fit is undone from the system trash.
 
 ## Ownership and control flow
 
@@ -72,8 +91,9 @@ Document these in new features.
 - Terminal `commit_edit` (Enter on a typed command line) is irrevocable — the
   shell has already executed the line. Only the unsubmitted input slot is
   undoable.
-- Directory deletes larger than 4 MiB rely on the OS trash; if the user
-  empties the trash, undo reports an error rather than silently failing.
+- Directory deletes larger than 4 MiB, and what is over 64 MiB in one delete of
+  many files, rely on the OS trash; if the user empties the trash, undo reports
+  an error rather than silently failing.
 - IMAP undo can fail when the server-side state diverges (message no longer
   in source folder) — the error path returns "message no longer in {folder}"
   rather than corrupting state.

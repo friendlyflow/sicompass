@@ -416,6 +416,109 @@ fn a_plugin_from_before_1_4_is_not_asked_what_a_line_is_written_from() {
     assert!(!p.is_poisoned(), "{:?}", p.take_error());
 }
 
+// ---- Many rows at once (protocol 1.9) -----------------------------------------
+
+#[test]
+fn a_current_plugin_does_one_thing_to_many_rows() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(!p.visual_here(), "it says where");
+    p.set_current_path("/docs");
+    assert!(p.visual_here());
+    p.visual_begin().unwrap();
+    let rows = [FfonElement::new_str("a"), FfonElement::new_obj("b")];
+    p.paste_rows("x", &rows).unwrap();
+    p.visual_end().unwrap();
+    assert!(texts(&p.fetch()).contains(&"note: begin 2 after x end".to_owned()));
+    p.set_current_path("/full");
+    assert_eq!(p.visual_end(), Err("nothing fits in /full".into()));
+    assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+#[test]
+fn a_current_plugin_moves_files_on_a_thread_of_its_own() {
+    use sicompass_sdk::file_job::{FileJob, FileStep};
+    let dir = install("process_fixture");
+    let (files, bin) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let at = |n: &str| files.path().join(n).to_string_lossy().into_owned();
+    // More than one message can hold when they are put back, 4 MiB each.
+    for n in 0..20 {
+        std::fs::write(at(&n.to_string()), vec![b'x'; 4 << 20]).unwrap();
+    }
+    let mut p = open_in(dir.path(), grants(Some(bin.path()))).unwrap();
+    let mut run = |steps: Vec<FileStep>| {
+        assert!(p.start_file_job(FileJob { steps }));
+        let (mut done, mut failed) = (Vec::new(), Vec::new());
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let progress = p.take_file_job();
+            done.extend(progress.done);
+            failed.extend(progress.failed);
+            if progress.ended {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the job never ended");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!p.is_poisoned(), "{:?}", p.take_error());
+        (done, failed)
+    };
+
+    let (done, failed) = run((0..20)
+        .map(|n| FileStep::Trash {
+            path: at(&n.to_string()),
+        })
+        .chain([FileStep::Trash { path: at("gone") }])
+        .collect());
+    assert_eq!((done.len(), failed.len()), (20, 1));
+    assert_eq!(std::fs::read_dir(files.path()).unwrap().count(), 0);
+
+    let (back, failed) = run(done
+        .into_iter()
+        .map(|d| FileStep::Restore {
+            side_effect: d.side_effect,
+        })
+        .collect());
+    assert_eq!((back.len(), failed.len()), (20, 0));
+    assert_eq!(std::fs::metadata(at("7")).unwrap().len(), 4 << 20);
+
+    let (done, _) = run(vec![FileStep::Copy {
+        from: at("7"),
+        to: at("copy"),
+    }]);
+    assert_eq!(done.len(), 1);
+    assert_eq!(std::fs::read_dir(files.path()).unwrap().count(), 21);
+}
+
+/// A plugin from before 1.9 would exit on these requests, so it is never sent
+/// them: it has no visual mode and no file jobs.
+#[test]
+fn a_plugin_from_before_1_9_is_not_asked_about_many_rows() {
+    let dir = install("process_fixture_old");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(!p.visual_here());
+    assert_eq!(p.visual_begin(), Ok(()));
+    assert_eq!(p.visual_end(), Ok(()));
+    assert!(p.paste_rows("", &[]).is_err());
+    assert!(!p.start_file_job(Default::default()));
+    assert!(p.take_file_job().ended);
+    p.stop_file_job();
+    p.tick();
+    assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+/// A plugin that dies takes its job with it, and nobody waits for it.
+#[test]
+fn a_job_of_a_plugin_that_is_gone_has_ended() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    p.execute_command("boom", "");
+    assert!(p.is_poisoned());
+    assert!(p.take_file_job().ended);
+    assert!(!p.visual_here());
+    assert!(p.visual_end().is_err());
+}
+
 // ---- The canvas (protocol 1.6) -------------------------------------------------
 
 fn canvas_input(dt_ms: u32, events: Vec<CanvasEvent>) -> CanvasInput {

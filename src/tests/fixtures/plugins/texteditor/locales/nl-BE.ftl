@@ -16,6 +16,7 @@ texteditor-error-save = kon { $name } niet opslaan: { $err }
 texteditor-error-add-here = kan niets toevoegen aan { $path }: { $err }
 texteditor-error-change-here = kan { $path } niet wijzigen: { $err }
 texteditor-error-reason-permission-denied = geen toestemming
+texteditor-error-reason-exists = er is er al een met die naam
 texteditor-error-reason-unreadable = het bestand kan niet gelezen worden
 texteditor-error-reason-line-gone = die regel staat niet meer in het bestand
 
@@ -40,3 +41,4 @@ texteditor-setting-path = pad van de teksteditor
 texteditor-radio-line-numbers = regelnummers
 
 texteditor-tutorial = Tekstverwerker, uit de store: druk op Rechts op een bestand om de inhoud als een boom te openen en de regels ter plaatse te bewerken. In een map: Ctrl+A of Ctrl+I en een naam maakt een bestand, en een naam die op een dubbelpunt eindigt maakt een map. Elke wijziging staat op de undo-tijdlijn.
+texteditor-tutorial-2 = Visuele modus, voor regels en voor bestanden: druk op v en elke rij krijgt een selectievakje. Enter vinkt een rij aan, Shift+Omhoog en Shift+Omlaag vinken aan terwijl je beweegt, Ctrl+A vinkt alles aan, en f zoekt. Ook in het zoeken vinkt Ctrl+A de rijen aan die het toont. Daarna bewerkt i of a alle aangevinkte rijen tegelijk, vanaf hun begin of vanaf hun einde. Typ na i twee schuine strepen om van elke aangevinkte regel een commentaar te maken. Delete, Ctrl+X en Ctrl+C werken op alle aangevinkte rijen, Ctrl+V plakt ze na de rij waar je op staat, en Ctrl+Z neemt de hele stap terug.

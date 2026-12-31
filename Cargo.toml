@@ -48,7 +48,7 @@ sicompass-updater = { path = "lib/lib_updater" }
 # (github:friendlyflow/sicompass-ui). Not on crates.io: pinned by git, to a `rev`
 # between releases and to `tag = "vX.Y.Z"` at a release. crane vendors it from
 # Cargo.lock like any git dependency, so there is no hash to maintain.
-sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", rev = "e3ec013f458d05c94e1d1596f9ce13ed866a512b" }
+sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", rev = "b7d31e842119fc0a93b383547dad43d45b9dcd58" }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -149,6 +149,13 @@ wiremock = "0.6"
 #
 # [patch."https://github.com/friendlyflow/sicompass-ui"]
 # sicompass-ui = { path = "../sicompass-ui" }
+
+# TEMPORARY, until the sicompass-sdk after 0.9.21 is on crates.io: the SDK commit with
+# plugin protocol 1.9 (visual mode, file jobs). By git rev, so CI and `nix build` can
+# fetch it. Remove it at the SDK release, together with the same patch in sicompass-ui,
+# the file browser and the text editor.
+[patch.crates-io]
+sicompass-sdk = { git = "https://github.com/friendlyflow/sicompass-plugin-sdk", rev = "e38294f0bf70c901a356255aa5db4a7f58cedee0" }
 
 # Optimize heavy third-party deps even in debug builds — html5ever and the
 # TLS/HTTP stack are 10-50x slower without optimizations.

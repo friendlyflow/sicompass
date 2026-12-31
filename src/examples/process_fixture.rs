@@ -27,6 +27,20 @@ struct Fixture {
     paused: bool,
 }
 
+/// A trash that is a folder: a test never reaches the real one.
+struct Bin(std::path::PathBuf);
+
+impl sicompass_sdk::file_job::FileDesk for Bin {
+    fn trash(&self, path: &std::path::Path) -> Result<(), String> {
+        let name = path.file_name().ok_or("no name")?;
+        std::fs::rename(path, self.0.join(name)).map_err(|e| e.to_string())
+    }
+    fn restore(&self, path: &std::path::Path) -> Result<(), String> {
+        let name = path.file_name().ok_or("no name")?;
+        std::fs::rename(self.0.join(name), path).map_err(|e| e.to_string())
+    }
+}
+
 impl Plugin for Fixture {
     fn new() -> Self {
         Fixture {
@@ -159,6 +173,33 @@ impl Plugin for Fixture {
             true
         }))
     }
+
+    fn visual_here(&self) -> bool {
+        self.path == "/docs"
+    }
+
+    fn visual_begin(&mut self) -> Result<(), String> {
+        self.note = "begin".into();
+        Ok(())
+    }
+
+    fn visual_end(&mut self) -> Result<(), String> {
+        if self.path == "/full" {
+            return Err("nothing fits in /full".into());
+        }
+        self.note += " end";
+        Ok(())
+    }
+
+    fn paste_rows(&mut self, after: &str, rows: &[FfonElement]) -> Result<(), String> {
+        self.note += &format!(" {} after {after}", rows.len());
+        Ok(())
+    }
+
+    fn file_desk(&self) -> Option<Box<dyn sicompass_sdk::file_job::FileDesk>> {
+        Some(Box::new(Bin(plugin::storage_dir()?)))
+    }
+
     /// One program and one line run before, named after the current path so
     /// the host is seen asking the live plugin.
     fn completions(&mut self) -> plugin::Completions {

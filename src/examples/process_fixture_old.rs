@@ -31,6 +31,13 @@ fn main() {
             | Request::StopExtendedSearch => return,
             Request::Completions => return,
             Request::CanvasSpec | Request::CanvasFrame(_) => return,
+            Request::VisualHere
+            | Request::VisualBegin
+            | Request::VisualEnd
+            | Request::PasteRows { .. }
+            | Request::StartFileJob { .. }
+            | Request::TakeFileJob
+            | Request::StopFileJob => return,
             _ => Response::Unit,
         };
         let reply = Message::Reply {

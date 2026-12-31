@@ -870,6 +870,8 @@ fn move_entry(
             provider_idx, id, ..
         } => move_idx(provider_idx) && move_id(id),
         E::ProviderOp { provider_idx, .. } => move_idx(provider_idx),
+        // One program's, so they all go or none does.
+        E::Visual { entries, .. } => entries.iter_mut().all(|e| move_entry(e, place)),
     }
 }
 
@@ -2837,6 +2839,34 @@ mod tests {
         assert_eq!(program_names(&r), ["a", "aa", "ab", "c", "settings"]);
         assert_eq!(r.tab_timelines[0].entries, [step(3), step(4), step(3)]);
         assert_eq!(r.tab_timelines[0].position, 1);
+    }
+
+    /// A step of many is moved, or dropped, as a whole.
+    #[test]
+    fn a_visual_step_in_the_undo_history_moves_with_its_program() {
+        use sicompass_sdk::timeline::TimelineEntry;
+        let visual = |p: usize| {
+            let op = |n: usize| TimelineEntry::ProviderOp {
+                provider_idx: p,
+                command: format!("delete {n}"),
+                payload: sicompass_sdk::ffon::FfonElement::new_str(""),
+                label: String::new(),
+            };
+            TimelineEntry::Visual {
+                id: 0,
+                label: "delete 2 rows".into(),
+                entries: vec![op(1), op(2)],
+            }
+        };
+        let mut r = AppRenderer::new();
+        for n in ["a", "b", "c", "settings"] {
+            register_provider(&mut r, Box::new(MockProv::new(n)));
+        }
+        let before = program_names(&r);
+        r.tab_timelines[0].entries = vec![visual(0), visual(2)];
+        disable_provider(&mut r, "a");
+        move_timelines(&mut r, &before);
+        assert_eq!(r.tab_timelines[0].entries, [visual(1)]);
     }
 
     /// The program the cursor is in goes: the cursor goes back to the program

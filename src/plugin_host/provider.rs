@@ -422,6 +422,14 @@ impl ProcessProvider {
         done
     }
 
+    /// An action that was done, or why not.
+    fn req_done(&mut self, what: &str, request: Request) -> Result<(), String> {
+        match self.req(what, request)? {
+            Response::Done(done) => done,
+            other => Err(self.wrong_answer(what, &other)),
+        }
+    }
+
     fn req_unit(&mut self, what: &str, request: Request) {
         match self.req(what, request) {
             Ok(Response::Unit) | Err(_) => {}
@@ -1239,22 +1247,18 @@ impl Provider for ProcessProvider {
     }
 
     async fn undo(&mut self, entry: &TimelineEntry, error: &mut String) {
-        if let Some(op) = to_ipc_op(entry) {
-            match self.req("undo", Request::Undo(op)) {
-                Ok(Response::Done(Ok(()))) => {}
-                Ok(Response::Done(Err(msg))) | Err(msg) => *error = msg,
-                Ok(other) => *error = self.wrong_answer("undo", &other),
-            }
+        if let Some(op) = to_ipc_op(entry)
+            && let Err(msg) = self.req_done("undo", Request::Undo(op))
+        {
+            *error = msg;
         }
     }
 
     async fn redo(&mut self, entry: &TimelineEntry, error: &mut String) {
-        if let Some(op) = to_ipc_op(entry) {
-            match self.req("redo", Request::Redo(op)) {
-                Ok(Response::Done(Ok(()))) => {}
-                Ok(Response::Done(Err(msg))) | Err(msg) => *error = msg,
-                Ok(other) => *error = self.wrong_answer("redo", &other),
-            }
+        if let Some(op) = to_ipc_op(entry)
+            && let Err(msg) = self.req_done("redo", Request::Redo(op))
+        {
+            *error = msg;
         }
     }
 
@@ -1325,6 +1329,86 @@ impl Provider for ProcessProvider {
     fn stop_extended_search(&mut self) {
         if self.channel.speaks("1.3") {
             let _ = self.req("stop-extended-search", Request::StopExtendedSearch);
+        }
+    }
+
+    // ---- Many rows at once -------------------------------------------------
+    //
+    // Asked only of a plugin that speaks 1.9: an older one would take the requests
+    // for a broken channel. It has no visual mode, and the app calls its
+    // `delete_item` and `copy_item` as before.
+
+    fn visual_here(&self) -> bool {
+        self.channel.speaks("1.9")
+            && match self.call("visual-here", Request::VisualHere) {
+                Ok(Response::Bool(b)) => b,
+                Ok(other) => {
+                    self.wrong_answer("visual-here", &other);
+                    false
+                }
+                Err(_) => false,
+            }
+    }
+
+    fn visual_begin(&mut self) -> Result<(), String> {
+        if !self.channel.speaks("1.9") {
+            return Ok(());
+        }
+        self.req_done("visual-begin", Request::VisualBegin)
+    }
+
+    fn visual_end(&mut self) -> Result<(), String> {
+        if !self.channel.speaks("1.9") {
+            return Ok(());
+        }
+        self.req_done("visual-end", Request::VisualEnd)
+    }
+
+    fn paste_rows(&mut self, after: &str, rows: &[FfonElement]) -> Result<(), String> {
+        if !self.channel.speaks("1.9") {
+            return Err(String::new());
+        }
+        let request = Request::PasteRows {
+            after: after.to_owned(),
+            rows: sicompass_sdk::ffon::serialize_binary(rows),
+        };
+        self.req_done("paste-rows", request)
+    }
+
+    /// Sent in pieces, because a job to put deleted files back holds their contents
+    /// and one message has a largest size.
+    fn start_file_job(&mut self, job: sicompass_sdk::file_job::FileJob) -> bool {
+        if !self.channel.speaks("1.9") {
+            return false;
+        }
+        let mut pieces = job.split().into_iter().peekable();
+        while let Some(job) = pieces.next() {
+            let last = pieces.peek().is_none();
+            if !self.req_bool("start-file-job", Request::StartFileJob { job, last }) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// A plugin that is gone took its job with it: that one has ended.
+    fn take_file_job(&mut self) -> sicompass_sdk::file_job::FileJobProgress {
+        if !self.channel.speaks("1.9") {
+            return Default::default();
+        }
+        match self.req("take-file-job", Request::TakeFileJob) {
+            Ok(Response::FileJob(progress)) => progress,
+            Ok(other) => {
+                self.wrong_answer("take-file-job", &other);
+                Default::default()
+            }
+            Err(_) => Default::default(),
+        }
+    }
+
+    fn stop_file_job(&mut self) {
+        if self.channel.speaks("1.9") {
+            self.req_unit("stop-file-job", Request::StopFileJob);
         }
     }
 

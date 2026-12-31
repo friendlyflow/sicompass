@@ -165,6 +165,7 @@ the icon.
 - **Keyboard-first**: your hands never leave the keyboard, with tabbed workspaces and letter-driven command palettes
 - **Go anywhere, keep your place**: g opens a new tab on the list of your programs, you type and walk to where you want to be, and the tab you came from stays as it was
 - **Nothing you copied is lost**: ctrl+shift+v lists the last 32 things you cut or copied, text, rows and files, and you type to find the one to paste. They are still there after a restart, and passwords never go in
+- **Many at once**: v puts a checkbox on every row of a folder or a text file, and you rename, edit, cut, copy or delete all checked rows in one step, with one undo. Files are copied and deleted in the background
 - **Mouse and touch too**: a click uses a line at once, a click on the line above the list goes back, a right click is Escape, and a swipe goes back or in. The tutorial teaches it all
 - **Native accessibility**: built-in screen reader support on Linux, macOS, and Windows
 - **Help built in**: Tab opens a short beginner's manual from anywhere, and the tutorial lets you try every element and key

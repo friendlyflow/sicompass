@@ -16,6 +16,7 @@ texteditor-error-save = { $name } konnte nicht gespeichert werden: { $err }
 texteditor-error-add-here = in { $path } kann nichts hinzugefügt werden: { $err }
 texteditor-error-change-here = { $path } kann nicht geändert werden: { $err }
 texteditor-error-reason-permission-denied = Zugriff verweigert
+texteditor-error-reason-exists = es gibt schon etwas mit diesem Namen
 texteditor-error-reason-unreadable = die Datei kann nicht gelesen werden
 texteditor-error-reason-line-gone = diese Zeile ist nicht mehr in der Datei
 
@@ -40,3 +41,4 @@ texteditor-setting-path = Pfad des Texteditors
 texteditor-radio-line-numbers = Zeilennummern
 
 texteditor-tutorial = Texteditor, aus dem Store: drücken Sie Rechts auf einer Datei, um ihren Inhalt als Baum zu öffnen und die Zeilen vor Ort zu bearbeiten. In einem Ordner: Strg+A oder Strg+I und ein Name erstellt eine Datei, und ein Name mit einem Doppelpunkt am Ende erstellt einen Ordner. Jede Änderung steht auf der Undo-Zeitleiste.
+texteditor-tutorial-2 = Visueller Modus, für Zeilen und für Dateien: drücken Sie v und jede Zeile bekommt ein Kästchen. Enter hakt eine Zeile an, Umschalt+Auf und Umschalt+Ab haken beim Gehen an, Strg+A hakt alles an, und f sucht. Auch in der Suche hakt Strg+A die Zeilen an, die sie zeigt. Danach bearbeitet i oder a alle angehakten Zeilen zugleich, von ihrem Anfang oder von ihrem Ende. Tippen Sie nach i zwei Schrägstriche, um aus jeder angehakten Zeile einen Kommentar zu machen. Entf, Strg+X und Strg+C wirken auf alle angehakten Zeilen, Strg+V fügt sie nach der Zeile ein, auf der Sie sind, und Strg+Z nimmt den ganzen Schritt zurück.
