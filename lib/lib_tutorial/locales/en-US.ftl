@@ -68,6 +68,7 @@ tutorial-sc-tab-controls = c: open the window controls palette, minimize, maximi
 tutorial-sc-files = Files, undo, and save
 tutorial-sc-file-undo = Ctrl+Z: undo. Ctrl+Shift+Z: redo. Each tab keeps its own timeline.
 tutorial-sc-file-clipboard = Ctrl+C: copy. Ctrl+X: cut. Ctrl+V: paste. Ctrl+Shift+C: copy the value behind the item, such as a link's address, instead of its label. Delete or Ctrl+D: delete the selected item.
+tutorial-sc-file-buffers = Ctrl+Shift+V: list the last 32 things you cut or copied, newest first. Type to search in them, and press Enter to paste the one you are on. It works while you are editing too, and then the text goes in at the cursor. Delete or Ctrl+D takes one out of the list. The list is still there after you close Sicompass, and passwords are never in it.
 tutorial-sc-file-save = Ctrl+S: save. Ctrl+Shift+S: save as. Ctrl+O: open a saved configuration file. Saving and opening a file need the file browser, from the Store.
 tutorial-sc-file-update = Ctrl+U: install the updates that are ready, the app's and the programs'.
 

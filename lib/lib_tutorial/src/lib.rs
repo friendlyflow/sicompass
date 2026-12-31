@@ -260,6 +260,7 @@ static SECTIONS: &[Node] = &[
                 children: &[
                     Leaf("tutorial-sc-file-undo"),
                     Leaf("tutorial-sc-file-clipboard"),
+                    Leaf("tutorial-sc-file-buffers"),
                     Leaf("tutorial-sc-file-save"),
                     Leaf("tutorial-sc-file-update"),
                 ],

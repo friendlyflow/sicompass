@@ -59,6 +59,7 @@ tutorial-sc-tab-controls = c : ouvre la palette des contrôles de fenêtre, réd
 tutorial-sc-files = Fichiers, annulation et enregistrement
 tutorial-sc-file-undo = Ctrl+Z : annule. Ctrl+Shift+Z : refait. Chaque onglet garde sa propre chronologie.
 tutorial-sc-file-clipboard = Ctrl+C : copie. Ctrl+X : coupe. Ctrl+V : colle. Ctrl+Shift+C : copie la valeur derrière l'élément, comme l'adresse d'un lien, plutôt que son libellé. Delete ou Ctrl+D : supprime l'élément sélectionné.
+tutorial-sc-file-buffers = Ctrl+Shift+V : montre les 32 dernières choses que vous avez coupées ou copiées, la plus récente en premier. Tapez pour y chercher, et appuyez sur Enter pour coller celle où vous êtes. Cela marche aussi pendant que vous modifiez un texte, qui reçoit alors le contenu au curseur. Delete ou Ctrl+D en retire une de la liste. La liste est encore là après avoir fermé Sicompass, et les mots de passe n'y sont jamais.
 tutorial-sc-file-save = Ctrl+S : enregistre. Ctrl+Shift+S : enregistre sous. Ctrl+O : ouvre un fichier de configuration enregistré. Enregistrer et ouvrir un fichier demandent le navigateur de fichiers, depuis le store.
 tutorial-sc-file-update = Ctrl+U : installe les mises à jour prêtes, de l'application et des programmes.
 # ---------------------------------------------------------------------------

@@ -59,6 +59,7 @@ tutorial-sc-tab-controls = c: öffnet die Fenstersteuerungs-Palette, minimieren,
 tutorial-sc-files = Dateien, Rückgängig und Speichern
 tutorial-sc-file-undo = Strg+Z: rückgängig. Strg+Umschalt+Z: wiederholen. Jeder Reiter behält seine eigene Zeitleiste.
 tutorial-sc-file-clipboard = Strg+C: kopieren. Strg+X: ausschneiden. Strg+V: einfügen. Strg+Umschalt+C: kopiert den Wert hinter dem Element, etwa die Adresse eines Links, statt seiner Beschriftung. Entf oder Strg+D: löscht das ausgewählte Element.
+tutorial-sc-file-buffers = Strg+Umschalt+V: zeigt die letzten 32 Dinge, die du ausgeschnitten oder kopiert hast, das neueste zuerst. Tippe, um darin zu suchen, und drücke Enter, um das einzufügen, auf dem du stehst. Das geht auch, während du einen Text bearbeitest, dann kommt der Text an den Cursor. Entf oder Strg+D nimmt eines aus der Liste. Die Liste ist noch da, nachdem du Sicompass geschlossen hast, und Passwörter stehen nie darin.
 tutorial-sc-file-save = Strg+S: speichern. Strg+Umschalt+S: speichern unter. Strg+O: öffnet eine gespeicherte Konfigurationsdatei. Speichern und Öffnen einer Datei brauchen den Dateimanager, aus dem Store.
 tutorial-sc-file-update = Strg+U: installiert die bereiten Aktualisierungen, die der App und die der Programme.
 # ---------------------------------------------------------------------------

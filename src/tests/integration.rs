@@ -19096,6 +19096,126 @@ fn pasting_a_note_onto_another_does_not_destroy_it() {
     assert_eq!(stored.len(), 3, "and the copy was inserted: {stored:?}");
 }
 
+/// Ctrl+Shift+V over a real plugin: the note copied before the last one, pasted after the
+/// cursor and on disk, undone with Ctrl+Z, and the buffers back in another renderer.
+#[test]
+fn an_older_buffer_is_pasted_as_a_note_and_undone() {
+    let kept_in = |dir: &Path| {
+        Box::new(sicompass::boot::ProgramsHooks {
+            buffers_dir: Some(dir.to_owned()),
+            ..Default::default()
+        })
+    };
+    let kept = tempfile::tempdir().unwrap();
+    let (mut r, tmp) = harness_with_notes();
+    r.hooks = kept_in(kept.path());
+    press_right(&mut r);
+    for note in ["Groceries", "Ideas", "Plans"] {
+        add_note(&mut r, note);
+    }
+    focus_row(&mut r, "Groceries");
+    press_ctrl(&mut r, Keycode::C);
+    focus_row(&mut r, "Ideas");
+    press_ctrl(&mut r, Keycode::C);
+
+    focus_row(&mut r, "Plans");
+    press_ctrl_shift(&mut r, Keycode::V);
+    assert_eq!(r.coordinate, Coordinate::Buffers);
+    type_text(&mut r, "groc");
+    press_enter(&mut r);
+    assert_eq!(r.coordinate, Coordinate::General);
+
+    let root = tmp.path().join("notes");
+    let copies = || {
+        (1..=9)
+            .filter_map(|n| std::fs::read_to_string(root.join(format!("{n:04}"))).ok())
+            .filter(|text| text == "Groceries")
+            .count()
+    };
+    assert_eq!(copies(), 2, "pasted, and on disk");
+    let row = r.list_index;
+    assert!(r.total_list[row].label.contains("Groceries"));
+    assert!(
+        r.total_list[row - 1].label.contains("Plans"),
+        "after the cursor"
+    );
+
+    press_ctrl(&mut r, Keycode::Z);
+    assert_eq!(copies(), 1, "undone");
+
+    let (mut again, _tmp) = harness_with_notes();
+    again.hooks = kept_in(kept.path());
+    press_ctrl_shift(&mut again, Keycode::V);
+    let texts: Vec<&str> = again.buffers.list.iter().map(|b| b.text.as_str()).collect();
+    assert_eq!(texts, ["Groceries", "Ideas"]);
+}
+
+/// Two files cut in the real file browser: the first one is pasted from the list, in the
+/// folder the user is in by then, and the second one is still there to paste.
+#[test]
+fn a_file_cut_before_the_last_one_is_pasted_from_the_buffers() {
+    ensure_builtins();
+    let kept = TempDir::new().unwrap();
+    let tmp = TempDir::new().unwrap();
+    for name in ["a.txt", "b.txt"] {
+        std::fs::write(tmp.path().join(name), name).unwrap();
+    }
+    std::fs::create_dir(tmp.path().join("sub")).unwrap();
+    std::fs::write(tmp.path().join("sub/z.txt"), "z").unwrap();
+
+    let mut r = app_renderer();
+    r.hooks = Box::new(sicompass::boot::ProgramsHooks {
+        buffers_dir: Some(kept.path().to_owned()),
+        ..Default::default()
+    });
+    register(&mut r, fs_plugin("filebrowser"));
+    r.providers[0].set_current_path(tmp.path().to_str().unwrap());
+    let children = r.providers[0].fetch();
+    let mut root = FfonElement::new_obj(&r.providers[0].display_name());
+    for child in children {
+        root.as_obj_mut().unwrap().push(child);
+    }
+    r.ffon[0] = root;
+    sicompass::list::create_list_current_layer(&mut r);
+    press_right(&mut r);
+
+    for name in ["a.txt", "b.txt"] {
+        focus_row(&mut r, name);
+        press_ctrl(&mut r, Keycode::X);
+        assert!(r.error_message.is_empty(), "{}", r.error_message);
+        assert!(!tmp.path().join(name).exists(), "{name} is cut");
+        sicompass::list::create_list_current_layer(&mut r);
+    }
+
+    focus_row(&mut r, "sub");
+    press_right(&mut r);
+    press_ctrl_shift(&mut r, Keycode::V);
+    let shown = tmp.path().join("a.txt");
+    assert!(
+        r.total_list[1].label.contains(shown.to_str().unwrap()),
+        "where it was: {:?}",
+        r.total_list[1].label
+    );
+    type_text(&mut r, "a.txt");
+    press_enter(&mut r);
+    assert!(r.error_message.is_empty(), "{}", r.error_message);
+    let pasted = tmp.path().join("sub/a.txt");
+    assert_eq!(std::fs::read_to_string(pasted).unwrap(), "a.txt");
+    let second = r.buffers.list[1].file.clone().unwrap();
+    assert_eq!(std::fs::read_to_string(second).unwrap(), "b.txt");
+}
+
+/// Only the app itself names a folder for them, in `main`: a test that copies something
+/// must not write in the user's.
+#[test]
+fn the_buffers_are_kept_only_where_the_app_says() {
+    use sicompass_ui::registry::HostHooks;
+    let hooks = sicompass::boot::ProgramsHooks::default();
+    assert_eq!(hooks.buffers_dir(), None);
+    let state = sicompass_sdk::platform::app_state_dir().unwrap();
+    assert_eq!(sicompass::boot::buffers_dir(), Some(state.join("buffers")));
+}
+
 #[test]
 fn the_header_row_cannot_be_deleted() {
     let (mut r, _tmp) = harness_with_notes();

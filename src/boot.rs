@@ -35,6 +35,15 @@ pub struct ProgramsHooks {
     /// superkey (`programs::session_accessibility`). `None` otherwise, and
     /// then settings.json keeps them.
     pub shared_accessibility: Option<Arc<Mutex<SharedAccessibility>>>,
+    /// Where the cut and copy buffers are kept ([`buffers_dir`]). `None` keeps
+    /// them only while the app runs, so a test never writes the user's.
+    pub buffers_dir: Option<std::path::PathBuf>,
+}
+
+/// The app's folder for the cut and copy buffers: `buffers.json`, and the files
+/// that were cut and wait to be pasted. State, not configuration or cache.
+pub fn buffers_dir() -> Option<std::path::PathBuf> {
+    Some(sicompass_sdk::platform::app_state_dir()?.join("buffers"))
 }
 
 impl HostHooks for ProgramsHooks {
@@ -100,6 +109,10 @@ impl HostHooks for ProgramsHooks {
         Vec<sicompass_sdk::ffon::FfonElement>,
     ) {
         crate::programs::build_content_set_from_names(renderer, names)
+    }
+
+    fn buffers_dir(&self) -> Option<std::path::PathBuf> {
+        self.buffers_dir.clone()
     }
 
     fn write_maximized(&self, maximized: bool) {

@@ -60,6 +60,7 @@ tutorial-sc-tab-controls = c: open het vensterbedieningspalet, minimaliseer, max
 tutorial-sc-files = Bestanden, ongedaan maken en bewaren
 tutorial-sc-file-undo = Ctrl+Z: ongedaan maken. Ctrl+Shift+Z: opnieuw. Elk tabblad houdt zijn eigen tijdlijn bij.
 tutorial-sc-file-clipboard = Ctrl+C: kopiëren. Ctrl+X: knippen. Ctrl+V: plakken. Ctrl+Shift+C: kopieer de waarde achter het item, zoals het adres van een link, in plaats van het label. Delete of Ctrl+D: verwijder het geselecteerde item.
+tutorial-sc-file-buffers = Ctrl+Shift+V: toon de laatste 32 dingen die je knipte of kopieerde, het nieuwste eerst. Typ om erin te zoeken, en druk op Enter om te plakken waar je op staat. Het werkt ook terwijl je tekst bewerkt, en dan komt de tekst bij de cursor. Delete of Ctrl+D haalt er een uit de lijst. De lijst is er nog nadat je Sicompass sluit, en wachtwoorden staan er nooit in.
 tutorial-sc-file-save = Ctrl+S: bewaren. Ctrl+Shift+S: bewaren als. Ctrl+O: open een bewaard configuratiebestand. Bewaren en openen als bestand hebben de bestandsverkenner nodig, uit de store.
 tutorial-sc-file-update = Ctrl+U: installeer de updates die klaarstaan, van de app en van de programma's.
 # ---------------------------------------------------------------------------
