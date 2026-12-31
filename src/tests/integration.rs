@@ -19120,7 +19120,7 @@ fn an_older_buffer_is_pasted_as_a_note_and_undone() {
 
     focus_row(&mut r, "Plans");
     press_ctrl_shift(&mut r, Keycode::V);
-    assert_eq!(r.coordinate, Coordinate::Buffers);
+    assert_eq!(r.coordinate, Coordinate::Paste);
     type_text(&mut r, "groc");
     press_enter(&mut r);
     assert_eq!(r.coordinate, Coordinate::General);
