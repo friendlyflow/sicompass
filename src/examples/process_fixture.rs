@@ -196,6 +196,15 @@ impl Plugin for Fixture {
         Ok(())
     }
 
+    fn trash_here(&self) -> bool {
+        self.path == "/trash"
+    }
+
+    fn file_of(&self, row: &str) -> Option<String> {
+        let trashed = plugin::desktop::trashed().ok()?;
+        trashed.into_iter().find(|i| i.name == row).map(|i| i.file)
+    }
+
     fn file_desk(&self) -> Option<Box<dyn sicompass_sdk::file_job::FileDesk>> {
         Some(Box::new(Bin(plugin::storage_dir()?)))
     }

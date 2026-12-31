@@ -60,7 +60,7 @@ Each message is a little-endian `u32` byte count, then the message in postcard
 carries an id and its reply names it.
 
 1. The plugin speaks first: `Hello { protocol, name }`. The app refuses a plugin
-   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.9`) and
+   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.10`) and
    says "update it from the Store". It keeps the version the plugin named
    (`Channel::speaks`).
 2. The app calls with `Call { id, request }`. There is one `Request` per thing a
@@ -81,7 +81,9 @@ carries an id and its reply names it.
    highlighted text, see [Ctrl+: in a field](#ctrl-in-a-field) below. And (1.9)
    `VisualHere`, `VisualBegin`, `VisualEnd`, `PasteRows`, `StartFileJob`,
    `TakeFileJob` and `StopFileJob`, one action on many rows and files moved in
-   the background, see [Visual mode](#visual-mode-many-rows-at-once) below.
+   the background, see [Visual mode](#visual-mode-many-rows-at-once) below. And
+   (1.10) `TrashHere` and `FileOf`, and from the plugin `TrashList` and
+   `TrashForget`, for [trash mode](#trash-mode) below.
    The plugin answers with `Reply { id, response, moved_to }`.
    `moved_to` is where the plugin is now, when the call moved it (a command, an
    edit, a shell's `cd`), so `current_path` never needs a call.
@@ -281,6 +283,35 @@ never asked: it has no visual mode, and its files go through `delete_item` and
 A rename must never land on another entry. `std::fs::rename` replaces a file
 without a word on Linux and macOS, so use `file_job::rename_new`.
 
+### Trash mode
+
+The file browser's `trash mode` shows the system trash in place of the folder it was
+opened in. The renderer's half is `sicompass-ui`'s `trash.rs`, the plugin's half the file
+browser's `src/trash.rs`. Since 1.10, a plugin that does the same answers:
+
+- `Plugin::trash_here`: the rows are the trash's now. The app then calls the mode so,
+  asks before it deletes, and never joins a row with `current_path`, which stays the
+  folder. A command opens it. The app sends `LEAVE_TRASH_COMMAND` for Escape, from any
+  depth, and `set_current_path` leaves it too.
+- **Rows carry an `<id>`**, since names in the trash are not unique. A row inside a
+  trashed folder has the folder's id, `/`, and its own part. `push_path` with a whole
+  row goes to its id, and `fetch_subtree_parent_key` answers with the row being looked
+  into. A Ctrl+F result has the id as its `nav_path`.
+- `commands` lists `REVERT_COMMAND` (which gives the key `r`) and
+  `EMPTY_TRASH_COMMAND`, before which the app asks. The first item of
+  `command_list_items` for it says what is in the trash. No item means it is empty.
+- Between `visual_begin` and `visual_end` come `handle_command(REVERT_COMMAND, row)` or
+  `delete_item(row)`, which is for good here, once for each row. Start one job in
+  `visual_end`, on a thread. The revert's `ProviderOp` is taken right after.
+- `Plugin::file_of(row)`: the file itself, to copy it out.
+
+The plugin lists the trash with `desktop::trashed()` and moves and deletes with a
+`FileJobRun` of its own (`FileStep::Move`, `FileStep::Purge`), which tells the app with
+`TrashForget` that an item is gone. A link inside the trash is never entered or followed:
+it leads to files that are not in the trash. On macOS the list needs Full Disk Access
+(`NO_TRASH_ACCESS` without it), and an item's old place is known only when sicompass
+deleted it.
+
 ### What a plugin asks the app
 
 | Request | Why it is the app's |
@@ -290,6 +321,7 @@ without a word on Linux and macOS, so use `file_job::rename_new`.
 | `LicenseStatus`, `LicenseStanding`, `LicenseToken` | the Store's certificates. The token only for the tier `plugin.json` names as its `service` |
 | `OpenUrl`, `OpenPath`, `Applications`, `OpenWith` | the user's desktop, the same code as the built-ins |
 | `Trash`, `Restore` | the OS trash, through the app, so the undo tests' stub (`TEST_NO_TRASH`) covers plugins too |
+| `TrashList`, `TrashForget` | what is in the OS trash, of every disk, and taking away what the system noted about an item whose file has left it |
 | `OauthRedirect` | a browser sign-in on a loopback port the app opens once, ended when the plugin goes |
 | `Rendered` | a page the plugin rendered for a link (`"rendersPages"`), taken only for URLs it was asked about |
 

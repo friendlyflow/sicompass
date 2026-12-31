@@ -38,6 +38,7 @@ fn main() {
             | Request::StartFileJob { .. }
             | Request::TakeFileJob
             | Request::StopFileJob => return,
+            Request::TrashHere | Request::FileOf(_) => return,
             _ => Response::Unit,
         };
         let reply = Message::Reply {

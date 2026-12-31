@@ -1347,7 +1347,7 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 [[package]]
 name = "filebrowser-plugin"
 version = "0.3.6"
-source = "git+https://github.com/friendlyflow/filebrowser-plugin-sicompass?rev=325afdeaacb5f74ce33452b9ae3fb7b91e9cdae9#325afdeaacb5f74ce33452b9ae3fb7b91e9cdae9"
+source = "git+https://github.com/friendlyflow/filebrowser-plugin-sicompass?rev=fdb8008382bc0aff802ba60c78f39d84b8b931d6#fdb8008382bc0aff802ba60c78f39d84b8b931d6"
 dependencies = [
  "base64 0.22.1",
  "libc",
@@ -4191,7 +4191,7 @@ dependencies = [
 [[package]]
 name = "sicompass-sdk"
 version = "0.9.21"
-source = "git+https://github.com/friendlyflow/sicompass-plugin-sdk?rev=e38294f0bf70c901a356255aa5db4a7f58cedee0#e38294f0bf70c901a356255aa5db4a7f58cedee0"
+source = "git+https://github.com/friendlyflow/sicompass-plugin-sdk?rev=463a72d04363e868af4dce0c3b946fefbf957827#463a72d04363e868af4dce0c3b946fefbf957827"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -4203,6 +4203,7 @@ dependencies = [
  "getrandom 0.3.4",
  "intl-memoizer",
  "libc",
+ "objc2-foundation 0.3.2",
  "postcard",
  "scraper",
  "serde",
@@ -4270,7 +4271,7 @@ dependencies = [
 [[package]]
 name = "sicompass-ui"
 version = "0.2.13"
-source = "git+https://github.com/friendlyflow/sicompass-ui?rev=b7d31e842119fc0a93b383547dad43d45b9dcd58#b7d31e842119fc0a93b383547dad43d45b9dcd58"
+source = "git+https://github.com/friendlyflow/sicompass-ui?rev=6fa81fc9b4a5f3f867de39120bb3e346a54f1a6a#6fa81fc9b4a5f3f867de39120bb3e346a54f1a6a"
 dependencies = [
  "accesskit",
  "accesskit_macos",

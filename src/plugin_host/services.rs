@@ -130,6 +130,8 @@ impl Services {
             HostRequest::Restore(path) => {
                 R::Done(real_path(&path).and_then(|p| desktop::restore(&p)))
             }
+            HostRequest::TrashList => R::Trash(desktop::trash_list()),
+            HostRequest::TrashForget(id) => R::Done(desktop::trash_forget(&id)),
             HostRequest::OauthRedirect {
                 auth_url,
                 timeout_secs,

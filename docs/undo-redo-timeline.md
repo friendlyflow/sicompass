@@ -65,7 +65,8 @@ so Ctrl+Z on a running job only stops it and queues an undo, which puts back wha
 was done and nothing else. A step where nothing was done is taken off again.
 
 The files of one job share `64 MiB` of snapshots, on top of the 4 MiB each. What
-does not fit is undone from the system trash.
+does not fit is undone from the system trash. An undone delete leaves nothing in the
+trash: when the newest item from that path still holds the same, that is what comes back.
 
 ## Ownership and control flow
 
@@ -94,6 +95,12 @@ Document these in new features.
 - Directory deletes larger than 4 MiB, and what is over 64 MiB in one delete of
   many files, rely on the OS trash; if the user empties the trash, undo reports
   an error rather than silently failing.
+- Deleting in trash mode, `empty trash` and the automatic clean-up are for good. The app
+  asks before the first two, and none of them is on the timeline.
+- A revert in trash mode is one `ProviderOp` of the file browser, whose undo moves the
+  files to the trash again (or into the trashed folder they came out of). Where they
+  came to be is known to that plugin process only, so after a restart of it undo reports
+  an error rather than guessing at a file.
 - IMAP undo can fail when the server-side state diverges (message no longer
   in source folder) — the error path returns "message no longer in {folder}"
   rather than corrupting state.

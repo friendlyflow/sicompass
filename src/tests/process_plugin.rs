@@ -67,6 +67,8 @@ fn grants(storage: Option<&Path>) -> Grants {
 }
 
 fn open_in(dir: &Path, grants: Grants) -> Result<ProcessProvider, String> {
+    // Never the user's own trash or browser, whatever the fixture asks for.
+    sicompass::plugin_host::desktop::_set_test_mode(true);
     ProcessProvider::open(Spec {
         entry_path: &dir.join("plugin"),
         plugin_name: "fixture",
@@ -503,6 +505,31 @@ fn a_plugin_from_before_1_9_is_not_asked_about_many_rows() {
     assert!(!p.start_file_job(Default::default()));
     assert!(p.take_file_job().ended);
     p.stop_file_job();
+    p.tick();
+    assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+// ---- Trash mode (protocol 1.10) -------------------------------------------------
+
+#[test]
+fn a_current_plugin_shows_the_trash_and_says_where_a_row_is() {
+    let dir = install("process_fixture");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(!p.trash_here(), "it says where");
+    p.set_current_path("/trash");
+    assert!(p.trash_here());
+    // It asks the app what the trash holds, which in a test is never the user's.
+    assert_eq!(p.file_of("no file is called this"), None);
+    assert!(!p.is_poisoned(), "{:?}", p.take_error());
+}
+
+/// A plugin from before 1.10 would exit on these requests.
+#[test]
+fn a_plugin_from_before_1_10_is_not_asked_about_the_trash() {
+    let dir = install("process_fixture_old");
+    let mut p = open_in(dir.path(), grants(None)).unwrap();
+    assert!(!p.trash_here());
+    assert_eq!(p.file_of("a"), None);
     p.tick();
     assert!(!p.is_poisoned(), "{:?}", p.take_error());
 }

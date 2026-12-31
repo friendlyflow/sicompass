@@ -263,6 +263,7 @@ static SECTIONS: &[Node] = &[
                     Leaf("tutorial-sc-file-clipboard"),
                     Leaf("tutorial-sc-file-buffers"),
                     Leaf("tutorial-sc-file-visual"),
+                    Leaf("tutorial-sc-file-revert"),
                     Leaf("tutorial-sc-file-save"),
                     Leaf("tutorial-sc-file-update"),
                 ],

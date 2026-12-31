@@ -18,7 +18,9 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+use sicompass_sdk::TrashItem;
 
 static TEST_NO_TRASH: AtomicBool = AtomicBool::new(cfg!(test));
 static TEST_NO_OPEN: AtomicBool = AtomicBool::new(cfg!(test));
@@ -28,6 +30,8 @@ static RECORDED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// [`RECORDED`].
 static SIGN_INS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static TEST_TRASH: Mutex<Vec<(PathBuf, PathBuf)>> = Mutex::new(Vec::new());
+/// How much went into [`TEST_TRASH`], so nothing in it is named twice.
+static TEST_TRASHED: AtomicUsize = AtomicUsize::new(0);
 
 /// Test hook: trash into a private temp directory instead of the OS trash.
 pub fn _set_test_no_trash(on: bool) {
@@ -71,7 +75,11 @@ pub(crate) fn trash_delete(path: &Path) -> Result<(), String> {
     let mut t = TEST_TRASH.lock().map_err(|e| e.to_string())?;
     let dir = std::env::temp_dir()
         .join("sicompass-test-trash")
-        .join(format!("{}-{}", std::process::id(), t.len()));
+        .join(format!(
+            "{}-{}",
+            std::process::id(),
+            TEST_TRASHED.fetch_add(1, Ordering::Relaxed)
+        ));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let moved = dir.join(path.file_name().unwrap_or_default());
     std::fs::rename(path, &moved).map_err(|e| e.to_string())?;
@@ -79,16 +87,14 @@ pub(crate) fn trash_delete(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// The one place this crate reaches the `trash` crate (tests/hygiene.rs), in
-/// two variants: on macOS the crate's default goes
-/// through Finder over AppleScript (slow, needs Automation permission and a
-/// running Finder), so `NsFileManager` is used instead.
+/// The one place this crate puts something in the OS trash (tests/hygiene.rs), in
+/// two variants. On macOS the `trash` crate's default goes through Finder over
+/// AppleScript (slow, needs Automation permission and a running Finder), and its other
+/// way does not say where the file went. The SDK asks `NSFileManager` itself and keeps
+/// a record of where the file was, without which it could not be reverted.
 #[cfg(target_os = "macos")]
 fn os_trash_delete(path: &Path) -> Result<(), String> {
-    use trash::macos::{DeleteMethod, TrashContextExtMacos};
-    let mut ctx = trash::TrashContext::default();
-    ctx.set_delete_method(DeleteMethod::NsFileManager);
-    ctx.delete(path).map_err(trash_error)
+    sicompass_sdk::fs_trash::trash_and_record(path)
 }
 
 /// See the macOS variant above; everywhere else the crate default is fine.
@@ -100,14 +106,10 @@ fn os_trash_delete(path: &Path) -> Result<(), String> {
 /// The trash's refusal as the system put it ("Permission denied (os error
 /// 13)"), which the plugin turns into words for the user. The crate's own
 /// `Display` is its `Debug` dump, which would be read out as is.
+#[cfg(not(target_os = "macos"))]
 fn trash_error(e: trash::Error) -> String {
     match e {
-        #[cfg(all(
-            unix,
-            not(target_os = "macos"),
-            not(target_os = "ios"),
-            not(target_os = "android")
-        ))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
         trash::Error::FileSystem { source, .. } => source.to_string(),
         trash::Error::Os { code, description } => format!("{description} (os error {code})"),
         trash::Error::Unknown { description } => description,
@@ -127,6 +129,52 @@ fn trash_restore(original: &Path) -> Result<(), String> {
         .ok_or("no matching item found in the trash")?;
     let (orig, moved) = t.remove(i);
     std::fs::rename(&moved, &orig).map_err(|e| e.to_string())
+}
+
+/// What is in the trash: the OS trash, or under `TEST_NO_TRASH` what this process put
+/// in the private one.
+pub(crate) fn trash_list() -> Result<Vec<TrashItem>, String> {
+    if !no_trash() {
+        return sicompass_sdk::fs_trash::list_trash();
+    }
+    let t = TEST_TRASH.lock().map_err(|e| e.to_string())?;
+    let item = |(original, moved): &(PathBuf, PathBuf)| {
+        let meta = std::fs::symlink_metadata(moved).ok()?;
+        let file = moved.to_string_lossy().into_owned();
+        Some(TrashItem {
+            id: file.clone(),
+            name: original.file_name()?.to_string_lossy().into_owned(),
+            original: Some(original.to_string_lossy().into_owned()),
+            deleted: meta
+                .modified()
+                .ok()?
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()
+                .map(|d| d.as_secs() as i64),
+            file,
+            is_dir: meta.is_dir(),
+            size: (!meta.is_dir()).then_some(meta.len()),
+        })
+    };
+    Ok(t.iter().filter_map(item).collect())
+}
+
+/// The file of item `id` has left the trash: take away what is noted about it. Refused
+/// while the file is there, so nothing in the trash can get lost this way.
+pub(crate) fn trash_forget(id: &str) -> Result<(), String> {
+    if !no_trash() {
+        return sicompass_sdk::fs_trash::forget_trashed(id);
+    }
+    let mut t = TEST_TRASH.lock().map_err(|e| e.to_string())?;
+    let i = t
+        .iter()
+        .position(|(_, moved)| moved == Path::new(id))
+        .ok_or("that is not in the trash")?;
+    if std::fs::symlink_metadata(&t[i].1).is_ok() {
+        return Err("it is still in the trash".to_owned());
+    }
+    t.remove(i);
+    Ok(())
 }
 
 /// How often the sign-in wait looks at the listener and the task's cancel flag.
@@ -445,6 +493,33 @@ mod tests {
             std::fs::symlink_metadata(root.join("link")).is_ok(),
             "and it comes back"
         );
+    }
+
+    /// Two files of one name stay two items, and what is still there is not forgotten.
+    #[test]
+    fn the_trash_is_listed_and_forgets_only_what_left_it() {
+        _set_test_no_trash(true);
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("listed.txt");
+        for text in ["one", "three"] {
+            std::fs::write(&file, text).unwrap();
+            trash(&file).unwrap();
+        }
+        let mine = || -> Vec<TrashItem> {
+            let all = trash_list().unwrap();
+            let here = |i: &TrashItem| i.original.as_deref() == file.to_str();
+            all.into_iter().filter(here).collect()
+        };
+        let items = mine();
+        assert_eq!(items.len(), 2);
+        assert_ne!(items[0].file, items[1].file);
+        assert_eq!(items[0].name, "listed.txt");
+        assert_eq!((items[0].size, items[1].size), (Some(3), Some(5)));
+        assert!(trash_forget(&items[0].id).is_err(), "it is still there");
+        std::fs::remove_file(&items[0].file).unwrap();
+        trash_forget(&items[0].id).unwrap();
+        assert_eq!(mine().len(), 1);
+        assert!(trash_forget("/etc/passwd").is_err());
     }
 
     #[test]

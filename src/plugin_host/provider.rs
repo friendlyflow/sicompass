@@ -1412,6 +1412,36 @@ impl Provider for ProcessProvider {
         }
     }
 
+    // ---- Trash mode ----------------------------------------------------------
+    //
+    // Asked only of a plugin that speaks 1.10. An older one has no trash mode.
+
+    fn trash_here(&self) -> bool {
+        self.channel.speaks("1.10")
+            && match self.call("trash-here", Request::TrashHere) {
+                Ok(Response::Bool(b)) => b,
+                Ok(other) => {
+                    self.wrong_answer("trash-here", &other);
+                    false
+                }
+                Err(_) => false,
+            }
+    }
+
+    fn file_of(&self, row: &str) -> Option<String> {
+        if !self.channel.speaks("1.10") {
+            return None;
+        }
+        match self.call("file-of", Request::FileOf(row.to_owned())) {
+            Ok(Response::OptStr(file)) => file,
+            Ok(other) => {
+                self.wrong_answer("file-of", &other);
+                None
+            }
+            Err(_) => None,
+        }
+    }
+
     // ---- Behaviour flags ---------------------------------------------------
 
     fn supports_config_files(&self) -> bool {

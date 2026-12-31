@@ -188,6 +188,22 @@ fn no_call_site_bypasses_the_trash_wrapper() {
         }
     }
 
+    // Reading the trash, and taking an item out of it, goes through the app's
+    // `trash_list` and `trash_forget`, behind the same stub. Nothing else in the app
+    // or the libraries may ask the SDK for the user's real trash.
+    let mut reads = Vec::new();
+    let mut files = Vec::new();
+    rs_files_under(&root.join("lib"), &mut files);
+    crate_sources(&root.join("src"), &mut files);
+    for file in files {
+        for line in read_path(&file).lines().filter(|l| !is_comment(l)) {
+            if line.contains("fs_trash::list_trash") || line.contains("fs_trash::forget_trashed") {
+                reads.push(file.file_name().unwrap().to_owned());
+            }
+        }
+    }
+    assert_eq!(reads, ["desktop.rs", "desktop.rs"], "ask `desktop` instead");
+
     // Two crates (the app, for a plugin's `desktop::trash`, and the Store),
     // each with a macOS and a non-macOS variant behind `#[cfg]`, all of which
     // this sees because it reads source rather than compiling it.
