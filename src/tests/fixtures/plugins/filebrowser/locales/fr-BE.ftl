@@ -18,4 +18,4 @@ filebrowser-error-reason-permission-denied = permission refusée
 filebrowser-description = Vos fichiers et dossiers comme une liste de listes : parcourir, renommer, créer, copier, déplacer et supprimer, le tout annulable.
 filebrowser-radio-sort-order = ordre de tri
 
-filebrowser-tutorial = Navigateur de fichiers, depuis le store : votre système de fichiers sous forme d'arbre. Entrez dans les dossiers avec Droite, renommez avec i, et créez, copiez, collez ou supprimez des éléments sur place. Les fichiers commençant par un point, et sous Windows ceux que Windows masque, sont masqués. Lancez la commande deux-points show/hide hidden files pour les voir.
+filebrowser-tutorial = Navigateur de fichiers, depuis le store : votre système de fichiers sous forme d'arbre. Entrez dans les dossiers avec Droite, renommez avec i, et créez, copiez, collez ou supprimez des éléments sur place. Ctrl+A ou Ctrl+I et un nom crée un fichier, et un nom qui se termine par deux-points crée un dossier. Les fichiers commençant par un point, et sous Windows ceux que Windows masque, sont masqués. Lancez la commande deux-points show/hide hidden files pour les voir.

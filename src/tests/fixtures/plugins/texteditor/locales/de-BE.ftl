@@ -39,4 +39,4 @@ texteditor-description = Bearbeiten Sie jede Textdatei als Liste ihrer Zeilen, m
 texteditor-setting-path = Pfad des Texteditors
 texteditor-radio-line-numbers = Zeilennummern
 
-texteditor-tutorial = Texteditor, aus dem Store: drücken Sie Rechts auf einer Datei, um ihren Inhalt als Baum zu öffnen und die Zeilen vor Ort zu bearbeiten. Jede Änderung steht auf der Undo-Zeitleiste.
+texteditor-tutorial = Texteditor, aus dem Store: drücken Sie Rechts auf einer Datei, um ihren Inhalt als Baum zu öffnen und die Zeilen vor Ort zu bearbeiten. In einem Ordner: Strg+A oder Strg+I und ein Name erstellt eine Datei, und ein Name mit einem Doppelpunkt am Ende erstellt einen Ordner. Jede Änderung steht auf der Undo-Zeitleiste.

@@ -39,4 +39,4 @@ texteditor-description = Modifiez tout fichier texte comme une liste de ses lign
 texteditor-setting-path = chemin de l'éditeur de texte
 texteditor-radio-line-numbers = numéros de ligne
 
-texteditor-tutorial = Éditeur de texte, depuis le store : appuyez sur Droite sur un fichier pour ouvrir son contenu sous forme d'arbre et modifier les lignes sur place. Chaque changement est sur la chronologie d'annulation.
+texteditor-tutorial = Éditeur de texte, depuis le store : appuyez sur Droite sur un fichier pour ouvrir son contenu sous forme d'arbre et modifier les lignes sur place. Dans un dossier, Ctrl+A ou Ctrl+I et un nom crée un fichier, et un nom qui se termine par deux-points crée un dossier. Chaque changement est sur la chronologie d'annulation.

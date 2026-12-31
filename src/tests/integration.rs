@@ -653,7 +653,7 @@ fn file_creation_via_insert_mode() {
     press_ctrl(h.r(), Keycode::I);
     assert_eq!(h.renderer.coordinate, Coordinate::Insert);
 
-    type_text(h.r(), "- newfile.txt");
+    type_text(h.r(), "newfile.txt");
     press_enter(h.r());
     assert_eq!(h.renderer.coordinate, Coordinate::General);
 
@@ -674,13 +674,36 @@ fn directory_creation_via_insert_mode() {
     press_right(h.r());
 
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "+ newdir");
+    type_text(h.r(), "newdir:");
     press_enter(h.r());
 
     assert!(
         tmp.join("newdir").is_dir(),
         "newdir should exist as a directory"
     );
+}
+
+/// A leading plus or dash is part of the name, only a trailing colon asks for a
+/// folder.
+#[test]
+fn a_leading_plus_or_dash_is_part_of_a_new_files_name() {
+    let mut h = Harness::new();
+    let tmp = h.tmp_path().to_path_buf();
+    let fb_idx = h
+        .provider_idx("filebrowser")
+        .expect("filebrowser not found");
+    navigate_to_provider(h.r(), fb_idx);
+    press_right(h.r());
+
+    for name in ["+ plus", "- dash"] {
+        press_ctrl(h.r(), Keycode::I);
+        type_text(h.r(), name);
+        press_enter(h.r());
+        assert_eq!(h.renderer.coordinate, Coordinate::General);
+        assert!(tmp.join(name).is_file(), "{name:?} should be a file");
+    }
+    assert!(!tmp.join("plus").exists());
+    assert!(!tmp.join("dash").exists());
 }
 
 #[test]
@@ -902,7 +925,7 @@ fn undo_file_creation() {
     press_right(h.r());
 
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- undotest.txt");
+    type_text(h.r(), "undotest.txt");
     press_enter(h.r());
     assert!(
         tmp.join("undotest.txt").exists(),
@@ -933,7 +956,7 @@ fn undo_directory_creation() {
     press_right(h.r());
 
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "+ undodir");
+    type_text(h.r(), "undodir:");
     press_enter(h.r());
     assert!(
         tmp.join("undodir").is_dir(),
@@ -1837,7 +1860,7 @@ fn test_full_workflow() {
 
     // ---- Step 3: Create a file in Downloads ----
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- report.txt");
+    type_text(h.r(), "report.txt");
     press_enter(h.r());
     assert_eq!(h.renderer.coordinate, Coordinate::General);
     assert!(
@@ -3424,7 +3447,7 @@ fn ctrl_a_after_prefixed_creation_no_panic() {
     );
 
     // Create a file
-    type_text(h.r(), "- newfile.txt");
+    type_text(h.r(), "newfile.txt");
     press_enter(h.r());
 
     assert!(
@@ -3471,7 +3494,7 @@ fn prefixed_create_cursor_follows_sorted_file() {
 
     // Create a file that sorts last alphabetically
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- zzz.txt");
+    type_text(h.r(), "zzz.txt");
     press_enter(h.r());
 
     assert!(
@@ -3510,7 +3533,7 @@ fn prefixed_create_cursor_follows_sorted_dir() {
 
     // Create a directory that sorts first alphabetically
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "+ aaa");
+    type_text(h.r(), "aaa:");
     press_enter(h.r());
 
     assert!(h.tmp_path().join("aaa").is_dir(), "aaa/ should be created");
@@ -3801,7 +3824,7 @@ fn undo_from_search_mode() {
     press_right(h.r());
 
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- searchundo.txt");
+    type_text(h.r(), "searchundo.txt");
     press_enter(h.r());
     assert!(
         tmp.join("searchundo.txt").exists(),
@@ -3835,7 +3858,7 @@ fn undo_from_insert_mode() {
     press_right(h.r());
 
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- insertundo.txt");
+    type_text(h.r(), "insertundo.txt");
     press_enter(h.r());
     assert!(
         tmp.join("insertundo.txt").exists(),
@@ -6433,21 +6456,21 @@ fn placeholder_commit_plain_text_becomes_string_element() {
 }
 
 #[test]
-fn placeholder_commit_plus_prefix_becomes_obj_element() {
+fn placeholder_commit_keeps_a_plus_as_typed() {
     let mut r = make_placeholder_harness();
     sicompass::handlers::handle_ctrl_shift_i_placeholder(&mut r);
-    type_text(&mut r, "+ myobj");
+    type_text(&mut r, "+ my row");
     press_enter(&mut r);
     assert_eq!(r.coordinate, Coordinate::General);
     assert!(!r.placeholder_insert_mode);
     if let Some(FfonElement::Obj(prov)) = r.ffon.first() {
-        let has_obj = prov
+        let has_row = prov
             .children
             .iter()
-            .any(|e| matches!(e, FfonElement::Obj(o) if o.key == "myobj"));
+            .any(|e| matches!(e, FfonElement::Str(s) if s == "<input>+ my row</input>"));
         assert!(
-            has_obj,
-            "expected an Obj child with key 'myobj', got: {:?}",
+            has_row,
+            "expected a plain row '+ my row', got: {:?}",
             prov.children
         );
     } else {
@@ -6570,10 +6593,10 @@ fn handle_i_on_star_element_commit_plain_text_produces_str() {
 }
 
 #[test]
-fn handle_i_on_star_element_commit_plus_prefix_produces_obj() {
+fn handle_i_on_star_element_commit_trailing_colon_produces_obj() {
     let mut r = make_star_prefix_harness();
     press(&mut r, Keycode::I);
-    type_text(&mut r, "+ section");
+    type_text(&mut r, "section:");
     press_enter(&mut r);
     assert_eq!(r.coordinate, Coordinate::General);
     if let Some(FfonElement::Obj(prov)) = r.ffon.first() {
@@ -8964,7 +8987,7 @@ fn text_editor_ctrl_i_create_dir_restores_general() {
     press_ctrl(&mut r, Keycode::I);
     assert_eq!(r.coordinate, Coordinate::Insert);
 
-    type_text(&mut r, "+subdir");
+    type_text(&mut r, "subdir:");
     press_enter(&mut r);
 
     assert_eq!(
@@ -9137,9 +9160,9 @@ fn text_editor_i_on_placeholder_creates_file() {
     );
 }
 
-/// Typing `+name` on the I_PLACEHOLDER creates a directory.
+/// Typing `name:` on the I_PLACEHOLDER creates a directory.
 #[test]
-fn text_editor_i_on_placeholder_creates_dir_with_plus_prefix() {
+fn text_editor_i_on_placeholder_creates_dir_with_trailing_colon() {
     let (mut r, tmp) = harness_with_text_editor();
     std::fs::create_dir(tmp.path().join("mydir2")).unwrap();
 
@@ -9161,13 +9184,52 @@ fn text_editor_i_on_placeholder_creates_dir_with_plus_prefix() {
     sicompass::list::create_list_current_layer(&mut r);
 
     press(&mut r, Keycode::I);
-    type_text(&mut r, "+subdir");
+    type_text(&mut r, "subdir:");
     press_enter(&mut r);
 
     assert_eq!(r.coordinate, Coordinate::General);
     assert!(
         tmp.path().join("mydir2/subdir").is_dir(),
-        "directory must be created on disk with + prefix"
+        "directory must be created on disk with a trailing colon"
+    );
+}
+
+/// The first line of an empty file is written as typed: the dash of a list item
+/// stays.
+#[test]
+fn text_editor_keeps_the_dash_of_the_first_line_of_an_empty_file() {
+    let (mut r, tmp) = harness_with_text_editor();
+    std::fs::write(tmp.path().join("list.md"), "").unwrap();
+    let editor_idx = r
+        .providers
+        .iter()
+        .position(|p| p.name() == "texteditor")
+        .unwrap();
+    navigate_to_provider(&mut r, editor_idx);
+    press_right(&mut r);
+    press(&mut r, Keycode::F5); // pick up list.md
+    let file_idx = r.ffon[editor_idx]
+        .as_obj()
+        .unwrap()
+        .children
+        .iter()
+        .position(|e| match e {
+            FfonElement::Str(s) => s.contains("list.md"),
+            FfonElement::Obj(o) => o.key.contains("list.md"),
+        })
+        .expect("list.md must be in listing");
+    r.current_id.set(1, file_idx);
+    sicompass::list::create_list_current_layer(&mut r);
+    sicompass::handlers::navigate_right_raw(&mut r);
+    sicompass::list::create_list_current_layer(&mut r);
+
+    press(&mut r, Keycode::I);
+    type_text(&mut r, "- milk");
+    press_enter(&mut r);
+
+    assert_eq!(
+        std::fs::read_to_string(tmp.path().join("list.md")).unwrap(),
+        "- milk"
     );
 }
 
@@ -13705,7 +13767,7 @@ fn fscreate_directory_emits_fsop_create_obj() {
     press_right(h.r());
     let before_count = h.renderer.active_timeline().entries.len();
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "+ a_unique_test_dir");
+    type_text(h.r(), "a_unique_test_dir:");
     press_enter(h.r());
     let new_entries: Vec<_> = h.renderer.active_timeline().entries[before_count..].to_vec();
     // Creating a directory (including typing its name) must collapse into a
@@ -13738,7 +13800,7 @@ fn fscreate_file_emits_fsop_create_str() {
     press_right(h.r());
     let before_count = h.renderer.active_timeline().entries.len();
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- a_unique_test_file.txt");
+    type_text(h.r(), "a_unique_test_file.txt");
     press_enter(h.r());
     let new_entries: Vec<_> = h.renderer.active_timeline().entries[before_count..].to_vec();
     // Creating a file (including typing its name) must collapse into a single
@@ -13767,7 +13829,7 @@ fn fscreate_file_undoes_in_one_step() {
     press_right(h.r());
     let before_count = h.renderer.active_timeline().entries.len();
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- undo_one_step.txt");
+    type_text(h.r(), "undo_one_step.txt");
     press_enter(h.r());
     let path = h.tmp.path().join("undo_one_step.txt");
     assert!(path.exists(), "file should be created on disk");
@@ -13796,20 +13858,20 @@ fn fscreate_file_undoes_in_one_step() {
 /// following redo of the descent `Navigate` landed on a missing FFON slice and
 /// rendered a blank list ("all black, no list"). Every undo and redo step must
 /// leave a non-empty, navigable list.
-fn nested_create_undo_redo_keeps_list(child_prefix: &str, child_name: &str) {
+fn nested_create_undo_redo_keeps_list(child_typed: &str) {
     let mut h = Harness::new();
     let fb_idx = h.provider_idx("filebrowser").unwrap();
     navigate_to_provider(h.r(), fb_idx);
     press_right(h.r());
     // Create folder F.
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "+ nested_F");
+    type_text(h.r(), "nested_F:");
     press_enter(h.r());
     // Descend into F.
     press_right(h.r());
     // Create a child (file or folder) inside F.
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), &format!("{child_prefix} {child_name}"));
+    type_text(h.r(), child_typed);
     press_enter(h.r());
     // Go back out to the parent.
     press_left(h.r());
@@ -13840,12 +13902,12 @@ fn nested_create_undo_redo_keeps_list(child_prefix: &str, child_name: &str) {
 
 #[test]
 fn nested_create_file_child_undo_redo_keeps_list() {
-    nested_create_undo_redo_keeps_list("-", "nested_child.txt");
+    nested_create_undo_redo_keeps_list("nested_child.txt");
 }
 
 #[test]
 fn nested_create_folder_child_undo_redo_keeps_list() {
-    nested_create_undo_redo_keeps_list("+", "nested_childdir");
+    nested_create_undo_redo_keeps_list("nested_childdir:");
 }
 
 /// Regression: deleting a file inside a subdirectory and then undoing must
@@ -13919,11 +13981,11 @@ fn timeline_view_open_and_escape_keeps_files() {
     press_right(h.r());
     for name in ["zf1.txt", "zf2.txt", "zf3.txt"] {
         press_ctrl(h.r(), Keycode::I);
-        type_text(h.r(), &format!("- {name}"));
+        type_text(h.r(), name);
         press_enter(h.r());
     }
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "+ zfolder");
+    type_text(h.r(), "zfolder:");
     press_enter(h.r());
     let files = ["zf1.txt", "zf2.txt", "zf3.txt"];
     for p in files {
@@ -13971,7 +14033,7 @@ fn create_files_undo_redo_disk_consistency() {
     let files = ["dc1.txt", "dc2.txt", "dc3.txt"];
     for name in files {
         press_ctrl(h.r(), Keycode::I);
-        type_text(h.r(), &format!("- {name}"));
+        type_text(h.r(), name);
         press_enter(h.r());
     }
     for p in files {
@@ -14224,7 +14286,7 @@ fn unified_undo_reverts_directory_creation() {
     let dir_name = "unified_undo_dir";
     let dir_path = h.tmp.path().join(dir_name);
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), &format!("+ {}", dir_name));
+    type_text(h.r(), &format!("{dir_name}:"));
     press_enter(h.r());
     assert!(dir_path.exists(), "directory created on disk");
 
@@ -16433,7 +16495,7 @@ fn tutorial_input_enter_keeps_typed_text_and_chunks() {
 
 // ---------------------------------------------------------------------------
 // I_PLACEHOLDER commit undo: typing on an `i <input></input>` placeholder
-// resolves to Str (`-name` / plain) or Obj (`+name` / `name:`) at Enter time
+// resolves to Str (plain) or Obj (`name:`) at Enter time
 // via the placeholder branch of handle_enter_insert. The placeholder branch
 // skips per-keystroke FFON mutation (begin_insert_session bails out), so the
 // commit itself must record a Structural::Replace entry — otherwise ctrl-Z
@@ -16538,7 +16600,7 @@ fn tutorial_placeholder_str_commit_undo_restores_i_placeholder() {
     );
 }
 
-/// Typing `+name` on the I_PLACEHOLDER resolves to an Obj at Enter. The
+/// Typing `name:` on the I_PLACEHOLDER resolves to an Obj at Enter. The
 /// commit rewrites the typing chunk's `after` to the final Obj — one undo
 /// step lands on the I_PLACEHOLDER, no separate Structural::Replace.
 #[test]
@@ -16549,7 +16611,7 @@ fn tutorial_placeholder_obj_commit_undo_restores_i_placeholder() {
 
     press(&mut renderer, Keycode::I);
     let baseline = renderer.active_timeline().entries.len();
-    type_text(&mut renderer, "+hello");
+    type_text(&mut renderer, "hello:");
     press_enter(&mut renderer);
 
     // Element should now be Obj { key: "hello", children: [Str("")] }.
@@ -16559,7 +16621,7 @@ fn tutorial_placeholder_obj_commit_undo_restores_i_placeholder() {
     let child = &parent.children[0];
     let obj = child
         .as_obj()
-        .expect("after +hello the placeholder must become an Obj");
+        .expect("after hello: the placeholder must become an Obj");
     assert_eq!(obj.key, "hello", "Obj key must be the typed name");
 
     // One timeline entry — no Structural::Replace.
@@ -16660,9 +16722,9 @@ fn tutorial_placeholder_typing_pause_splits_chunks() {
     press(&mut renderer, Keycode::I);
     let baseline = renderer.active_timeline().entries.len();
 
-    type_text(&mut renderer, "+he");
+    type_text(&mut renderer, "he");
     std::thread::sleep(std::time::Duration::from_millis(550));
-    type_text(&mut renderer, "llo");
+    type_text(&mut renderer, "llo:");
 
     // Two typing bursts → two TextChunks.
     let after_typing = renderer.active_timeline().entries.len() - baseline;
@@ -16704,7 +16766,7 @@ fn tutorial_placeholder_typing_pause_splits_chunks() {
         .unwrap()
         .children[0];
     assert!(
-        matches!(child, FfonElement::Str(s) if s.contains("+he") && !s.contains("+hello")),
+        matches!(child, FfonElement::Str(s) if s == "<input>he</input>"),
         "first ctrl-Z must restore the 1st-burst end state, got: {child:?}"
     );
 
@@ -17107,7 +17169,7 @@ fn undo_navigate_into_child_repopulates_collapsed_subtree() {
     // and collapses subdir's in-memory subtree to an empty lazy folder.
     press_left(h.r());
     press_ctrl(h.r(), Keycode::I);
-    type_text(h.r(), "- zz.txt");
+    type_text(h.r(), "zz.txt");
     press_enter(h.r());
     // undo the create, then undo the navigate-out.
     state_mod::walk_back(h.r());

@@ -42,4 +42,4 @@ texteditor-radio-line-numbers = line numbers
 
 # The tutorial's paragraphs about this program, under its programs section:
 # <name>-tutorial, then <name>-tutorial-2 and so on, read until one is missing.
-texteditor-tutorial = Text editor, from the Store: press Right on a file to open its contents as a tree and edit the lines inline. Every change is on the undo timeline.
+texteditor-tutorial = Text editor, from the Store: press Right on a file to open its contents as a tree and edit the lines inline. In a folder, Ctrl+A or Ctrl+I and a name makes a file, and a name ending in a colon makes a folder. Every change is on the undo timeline.

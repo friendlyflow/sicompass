@@ -18,4 +18,4 @@ filebrowser-error-reason-permission-denied = geen toestemming
 filebrowser-description = Je bestanden en mappen als een lijst van lijsten: bladeren, hernoemen, aanmaken, kopiëren, verplaatsen en verwijderen, alles ongedaan te maken.
 filebrowser-radio-sort-order = sorteervolgorde
 
-filebrowser-tutorial = Bestandsverkenner, uit de store: je bestandssysteem als een boom. Stap met Rechts in mappen, hernoem met i, en maak, kopieer, plak of verwijder items ter plaatse. Bestanden die met een punt beginnen, en op Windows de bestanden die Windows verbergt, zijn verborgen. Voer het dubbelpuntcommando show/hide hidden files uit om ze te zien.
+filebrowser-tutorial = Bestandsverkenner, uit de store: je bestandssysteem als een boom. Stap met Rechts in mappen, hernoem met i, en maak, kopieer, plak of verwijder items ter plaatse. Ctrl+A of Ctrl+I en een naam maakt een bestand, en een naam die op een dubbelpunt eindigt maakt een map. Bestanden die met een punt beginnen, en op Windows de bestanden die Windows verbergt, zijn verborgen. Voer het dubbelpuntcommando show/hide hidden files uit om ze te zien.

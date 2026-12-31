@@ -22,4 +22,4 @@ filebrowser-radio-sort-order = sort order
 
 # The tutorial's paragraphs about this program, under its programs section:
 # <name>-tutorial, then <name>-tutorial-2 and so on, read until one is missing.
-filebrowser-tutorial = File browser, from the Store: your filesystem as a tree. Enter directories with Right, rename with i, and create, copy, paste, or delete items inline. Files whose names start with a dot, and on Windows the files Windows hides, are hidden. Run the colon command show/hide hidden files to see them.
+filebrowser-tutorial = File browser, from the Store: your filesystem as a tree. Enter directories with Right, rename with i, and create, copy, paste, or delete items inline. Ctrl+A or Ctrl+I and a name makes a file, and a name ending in a colon makes a folder. Files whose names start with a dot, and on Windows the files Windows hides, are hidden. Run the colon command show/hide hidden files to see them.

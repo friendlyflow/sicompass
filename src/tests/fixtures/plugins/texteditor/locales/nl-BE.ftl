@@ -39,4 +39,4 @@ texteditor-description = Bewerk elk tekstbestand als een lijst van zijn regels, 
 texteditor-setting-path = pad van de teksteditor
 texteditor-radio-line-numbers = regelnummers
 
-texteditor-tutorial = Tekstverwerker, uit de store: druk op Rechts op een bestand om de inhoud als een boom te openen en de regels ter plaatse te bewerken. Elke wijziging staat op de undo-tijdlijn.
+texteditor-tutorial = Tekstverwerker, uit de store: druk op Rechts op een bestand om de inhoud als een boom te openen en de regels ter plaatse te bewerken. In een map: Ctrl+A of Ctrl+I en een naam maakt een bestand, en een naam die op een dubbelpunt eindigt maakt een map. Elke wijziging staat op de undo-tijdlijn.
