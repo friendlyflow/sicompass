@@ -60,14 +60,15 @@ it went to or over, and a delete says what it took out (`*` for each character i
 Some screen readers are given the field as a real text field instead: its text, the
 lines on screen, the caret and the selection, without the rest of the row. They are Orca
 on a Linux desktop that lets it hear the keyboard (the session bus has
-`org.freedesktop.a11y.Manager`), NVDA, and VoiceOver. The screen reader then says moving
+`org.freedesktop.a11y.Manager`), and NVDA. The screen reader then says moving
 and deleting by its own settings, and the app says neither. The app still says a paste
-and an indent.
+and an indent. VoiceOver is not: it says nothing of the caret in a text field of ours, so
+on macOS the field stays the row and the app says the keys and the moves.
 
 A typed key is always heard, and once. Where the screen reader's settings leave it out
 (key echo off), the app says it, see `typing_echo` in sicompass-ui. It asks Orca on the
-session bus and reads NVDA's `nvda.ini`. VoiceOver's setting cannot be read, so there the
-app says every character.
+session bus and reads NVDA's `nvda.ini`. VoiceOver does not echo keys typed in it, so
+there the app says every character.
 
 A `<password>` keeps its `*`, and its text is never handed to the screen reader. This
 is `AppRenderer::screen_reader_reads_field` and `accesskit_sdl::push_field` in
