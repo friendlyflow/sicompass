@@ -74,7 +74,7 @@ The help texts have the same rule and more, see below.
 
 ## Help texts: the tutorial and the beginner's manual
 
-Three texts tell a user what the keys do. Keep them true in the same change as
+Four texts tell a user what the keys do. Keep them true in the same change as
 anything they describe: a key, a mode, an element type or its mark in the list
 prefix, or what is said after an action.
 
@@ -83,6 +83,11 @@ prefix, or what is said after an action.
   [lib/lib_tutorial/CLAUDE.md](lib/lib_tutorial/CLAUDE.md).
 - **The beginner's manual** (Tab, `manual-NN` in `../sicompass-ui/locales`, short
   and linear). Rules: `../sicompass-ui/docs/manual-guidelines.md`.
+- **The modes manual** (Ctrl+Shift+M, `modes-manual-<mode>` in
+  `../sicompass-ui/locales`): one line for every mode, opened on the one you are in. A
+  new, renamed or changed mode gets its line there in the same change, also a mode by
+  name only, such as insert scroll mode. Rules: "The modes manual" in
+  `../sicompass-ui/docs/manual-guidelines.md`.
 - **The login screen's manual** (`login-manual-NN` in `../loginsicompass/locales`),
   under the manual's rules.
 

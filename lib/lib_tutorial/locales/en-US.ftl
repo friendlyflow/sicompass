@@ -50,8 +50,9 @@ tutorial-sc-in-delete = Delete: delete the character after the cursor, or the se
 tutorial-sc-in-newline = Ctrl+Enter: add a line break without leaving the edit.
 tutorial-sc-in-tab = Tab: put in four spaces, or indent every selected line. Shift+Tab: take an indent off the line. Backspace in the spaces at the start of a line takes four at once. Sicompass says indent or unindent.
 tutorial-sc-in-ctrlcolon = Ctrl+: (colon): open a list to search from the input you are typing in. It holds what the program can complete, its commands and the other lines around the input. Enter puts what you pick in the input, or runs the command, and Escape goes back to your text.
-tutorial-sc-in-move = Up and Down: move the cursor a line, and say the line. Home and End: move the cursor to the start or end of the line, and say the line. Ctrl+Home and Ctrl+End: the start or end of the whole text. Ctrl+Left and Ctrl+Right: move a word at a time, and say the word. PgUp and PgDown: move it a screen of lines, and say the line it lands on.
-tutorial-sc-in-select = Shift with an arrow key: extend a selection from the cursor, and Ctrl+Shift with Left or Right by a word. Shift+Home and Shift+End: select to the start or end of the line. Sicompass says what you passed over. Ctrl+Shift+Home and Ctrl+Shift+End: select to the start or end of the whole text, and say the line it lands on. Ctrl+A: select everything.
+tutorial-sc-in-move = Up and Down: move the cursor a line, and say the line. Home and End: move the cursor to the start or end of the line on screen, and say the line. Ctrl+Home and Ctrl+End: the start or end of the whole text. Ctrl+Left and Ctrl+Right: move a word at a time, and say the word. PgUp and PgDown: move it a screen of lines, and say the line it lands on.
+tutorial-sc-in-select = Shift with an arrow key: extend a selection from the cursor, and Ctrl+Shift with Left or Right by a word. Shift+Home and Shift+End: select to the start or end of the line on screen. Sicompass says what you passed over. Ctrl+Shift+Home and Ctrl+Shift+End: select to the start or end of the whole text, and say the line it lands on. Ctrl+A: select everything.
+tutorial-sc-in-scroll = Insert scroll mode: i and a open it by themselves on an input taller than the window, and the header says so. The keys are the ones above, and the text scrolls along with the cursor. The wheel scrolls it too, and leaves the cursor where it is. Try it on the long input in the Interactive playground.
 tutorial-sc-in-chain = Ctrl+Shift+I and Ctrl+Shift+A: save this edit and open a new item before or after it, staying in edit mode so you can keep typing.
 tutorial-sc-command = Command and search
 tutorial-sc-cmd-colon = : (colon): open command mode, type a command name and press Enter to run it.
@@ -132,6 +133,7 @@ tutorial-play-checkbox = <checkbox checked>Checkboxes toggle with Enter (this on
 tutorial-play-button = Buttons run an action with Enter, try this one: <button>demo</button>activate me
 tutorial-play-button-pressed = You activated the demo button. This one does nothing, it is here so you can practice.
 tutorial-play-input = Inputs edit inline, press i or a then Enter: <input>edit me</input>
+tutorial-play-input-after = Press i or a, only the input changes: <input>edit me</input> and this text after it stays the same, also when it goes on to the next line.
 tutorial-play-radio-intro = Radio groups let you pick exactly one option. Press Right to enter the group below, then Enter on a choice.
 tutorial-play-radio = <radio>Pick a color
 tutorial-play-radio-blue = <checked>blue
@@ -194,6 +196,7 @@ tutorial-video-clip = <video src="asset:tutorial/clip.mp4">Test clip</video>
 tutorial-video-keys = Press Enter or d to play it. Enter pauses and plays again, and Escape goes back. If it has ended, Enter plays it again. A row can hold several videos and pictures, and Left and Right move between them while one is open.
 tutorial-play-scroll = Scroll mode flattens this list and its sublists into one reading view. Press S, then use PgUp, PgDown, Home, and End on the long passage below.
 tutorial-play-lorem = __LOREM_IPSUM__
+tutorial-play-lorem-input = Insert scroll mode, press i or a: <input>__LOREM_IPSUM__</input>
 
 # ---------------------------------------------------------------------------
 # 6. Settings and config

@@ -232,6 +232,7 @@ static SECTIONS: &[Node] = &[
                     Leaf("tutorial-sc-in-ctrlcolon"),
                     Leaf("tutorial-sc-in-move"),
                     Leaf("tutorial-sc-in-select"),
+                    Leaf("tutorial-sc-in-scroll"),
                     Leaf("tutorial-sc-in-chain"),
                 ],
             },
@@ -334,6 +335,7 @@ static SECTIONS: &[Node] = &[
             Leaf("tutorial-play-checkbox"),
             Leaf("tutorial-play-button"),
             Leaf("tutorial-play-input"),
+            Leaf("tutorial-play-input-after"),
             Leaf("tutorial-play-radio-intro"),
             Branch {
                 key: "tutorial-play-radio",
@@ -465,6 +467,9 @@ static SECTIONS: &[Node] = &[
             },
             Leaf("tutorial-play-scroll"),
             Leaf("tutorial-play-lorem"),
+            // The same passage as an input: practice for moving through and editing
+            // a value longer than the window.
+            Leaf("tutorial-play-lorem-input"),
         ],
     },
     // 6. Settings and config.
@@ -1622,6 +1627,10 @@ mod tests {
         assert!(
             text.contains("Lorem ipsum"),
             "must contain the long passage for scroll practice"
+        );
+        assert!(
+            text.contains(&format!("<input>{}</input>", lorem_ipsum())),
+            "must contain the long passage as an input too"
         );
         // The link must be a navigable Obj (key carries <link>), not a Str leaf,
         // otherwise pressing Enter cannot lazy-load its contents.

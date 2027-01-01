@@ -32,7 +32,7 @@ get all of the following without writing any editing code:
 | `Ctrl+Enter` | insert a new line (`\n`) |
 | Up / Down | same column on the previous or next **visual** line (a soft wrap counts as a line). Up on the first line goes to the start, Down on the last goes to the end |
 | Shift + arrows, Shift+Home/End | extend the selection (with Ctrl as well, by word or to the ends of the whole text) |
-| Home / End | start or end of the current line |
+| Home / End | start or end of the current **visual** line, as Up and Down count them |
 | `Ctrl+Home` / `Ctrl+End` | start or end of the whole text |
 | `Ctrl+Left` / `Ctrl+Right` | start of the word before, end of the word after (`input::word_left`/`word_right`). In a `<password>` field, the start or end of the field |
 | `Ctrl+Backspace` / `Ctrl+Delete` | delete the selection, or back to the start or on to the end of the word, in one undo step |
@@ -42,6 +42,17 @@ get all of the following without writing any editing code:
 
 The field wraps at the content width, draws one rounded `selected` block behind
 the whole buffer, and announces itself to the screen reader like any other row.
+
+The label before the field wraps too, and the field goes on after its last line. Where
+the field's first word does not fit there it starts below the label. Text after the field
+follows its last line the same way. The lines break where they do outside insert mode (`view::field_flow` in sicompass-ui).
+
+A field taller than the window scrolls inside its row: the line of the caret is always on
+screen after a move or an edit, and the wheel scrolls without moving the caret. The header
+then says insert scroll mode. It is a name only, the keys are the ones above, and a
+provider does nothing for it (`layout::FieldView` in sicompass-ui). A dashboard scrolls its
+own field.
+
 While you edit, a move says the character, word or line
 it went to or over, and a delete says what it took out (`*` for each character in a
 `<password>`).
