@@ -3,8 +3,8 @@
   "displayName": "text editor",
   "type": "process",
   "entry": "plugin",
-  "version": "0.3.4",
-  "minAppVersion": "0.2.4",
+  "version": "0.3.5",
+  "minAppVersion": "0.2.16",
   "description": "texteditor-description",
   "markup": true,
   "settings": [

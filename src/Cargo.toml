@@ -396,20 +396,20 @@ sicompass-sdk = { workspace = true, features = ["package", "ipc", "plugin"] }
 # The plugins tests/integration.rs runs, each built into a program by its
 # `examples/plugin_<name>.rs`. Pinned by rev to the commit whose `plugin.json` and
 # `locales/` (and `assets/`, if it has any) are in tests/fixtures/plugins/<name>; move both together.
-photoalbum-plugin = { git = "https://github.com/friendlyflow/photoalbum-plugin-sicompass", rev = "8537b4104d1555cddcc9bd6599a9b9e1264c590d" }
-videostore-plugin = { git = "https://github.com/friendlyflow/videostore-plugin-sicompass", rev = "8d976c197331fd95a9211215c11bc825a97185be" }
-notes-plugin = { git = "https://github.com/friendlyflow/notes-plugin-sicompass", rev = "c2c772419081d162a434ca93419277257a0af238" }
-projectmanagement-plugin = { git = "https://github.com/friendlyflow/projectmanagement-plugin-sicompass", rev = "13f02af554898dfcce3e7142f14e7309b3a1fef9" }
-arcade-plugin = { git = "https://github.com/friendlyflow/arcade-plugin-sicompass", rev = "9dcf4878101451aeee13e3c1401c8864de943e5e" }
-wordprocessor-plugin = { git = "https://github.com/friendlyflow/wordprocessor-plugin-sicompass", rev = "c2576012dec08d9b5df661add509c03073690f36" }
-filebrowser-plugin = { git = "https://github.com/friendlyflow/filebrowser-plugin-sicompass", rev = "fdb8008382bc0aff802ba60c78f39d84b8b931d6" }
-texteditor-plugin = { git = "https://github.com/friendlyflow/texteditor-plugin-sicompass", rev = "a18e0069fbad4352e24fdf11b25ca9861d75e3db" }
-gitclient-plugin = { git = "https://github.com/friendlyflow/gitclient-plugin-sicompass", rev = "bb2024f1c17223bd1fbfa4e25906388da956f789" }
-claude-plugin = { git = "https://github.com/friendlyflow/claude-plugin-sicompass", rev = "3ea256854a7aeaf932583dde1cae07c48759eec9" }
-terminal-plugin = { git = "https://github.com/friendlyflow/terminal-plugin-sicompass", rev = "98ebd3bef60129d230b4ab0efd85b94a382e962f" }
-chatclient-plugin = { git = "https://github.com/friendlyflow/chatclient-plugin-sicompass", rev = "250e7218ee3dffd5f03473e9cdc8ca1056394f6b" }
-emailclient-plugin = { git = "https://github.com/friendlyflow/emailclient-plugin-sicompass", rev = "b4f01b4143c5fb35a0aabfb9e49b2e6c0dbe00a8" }
-webbrowser-plugin = { git = "https://github.com/friendlyflow/webbrowser-plugin-sicompass", rev = "2c45dfb13dbe660a4d19a3cf8d9d34b82223e1bd" }
+photoalbum-plugin = { git = "https://github.com/friendlyflow/photoalbum-plugin-sicompass", rev = "e37f7692d170d8466e974260415b689c43c518b1" }
+videostore-plugin = { git = "https://github.com/friendlyflow/videostore-plugin-sicompass", rev = "21a3efce38c01b3fa2e5c547f387005cdf9650a2" }
+notes-plugin = { git = "https://github.com/friendlyflow/notes-plugin-sicompass", rev = "cf06876d5675418a8dbae6448e95c2efc0748268" }
+projectmanagement-plugin = { git = "https://github.com/friendlyflow/projectmanagement-plugin-sicompass", rev = "aa2f2b1c0db7d28bccd7f398b904fa98e2e7e6ab" }
+arcade-plugin = { git = "https://github.com/friendlyflow/arcade-plugin-sicompass", rev = "0bdf8d81a89425d504bd6e9ee56846c85b37d431" }
+wordprocessor-plugin = { git = "https://github.com/friendlyflow/wordprocessor-plugin-sicompass", rev = "1531d4a1d188d6601eceb1cb729dbe343a5e5205" }
+filebrowser-plugin = { git = "https://github.com/friendlyflow/filebrowser-plugin-sicompass", rev = "530184ca128ebae77aedd324c51dac0044d581f9" }
+texteditor-plugin = { git = "https://github.com/friendlyflow/texteditor-plugin-sicompass", rev = "ca94b90ab17466297c193ebf4de046f55c49d905" }
+gitclient-plugin = { git = "https://github.com/friendlyflow/gitclient-plugin-sicompass", rev = "e30c7d00b1b378ab687ecb4c8de39cbb96074a27" }
+claude-plugin = { git = "https://github.com/friendlyflow/claude-plugin-sicompass", rev = "f92f5a175b585bc1ab7f7a1e03886316cc7da857" }
+terminal-plugin = { git = "https://github.com/friendlyflow/terminal-plugin-sicompass", rev = "80725925c661350fd1f19910620fb2c43f2f6a9b" }
+chatclient-plugin = { git = "https://github.com/friendlyflow/chatclient-plugin-sicompass", rev = "45ffa1d2c19332c1a93503c1d3ffd2cb6217d0ad" }
+emailclient-plugin = { git = "https://github.com/friendlyflow/emailclient-plugin-sicompass", rev = "411b40b74f2ff0ebf88134b9048aabcaae3ff3f5" }
+webbrowser-plugin = { git = "https://github.com/friendlyflow/webbrowser-plugin-sicompass", rev = "6620a30f27150196442e9889053478f2ebeedae8" }
 sicompass-builtins = { workspace = true }
 sicompass-settings = { workspace = true }
 sicompass-tutorial = { workspace = true }

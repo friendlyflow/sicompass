@@ -3,7 +3,7 @@
   "displayName": "web browser",
   "type": "process",
   "entry": "plugin",
-  "version": "0.3.3",
+  "version": "0.3.5",
   "minAppVersion": "0.2.4",
   "description": "webbrowser-description",
   "rendersPages": true,

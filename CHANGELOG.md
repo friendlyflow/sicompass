@@ -3,6 +3,45 @@
 cargo-dist parses this file and uses the matching version's section as the
 GitHub Release body, so entries here are what users read on the download page.
 
+## 0.2.16
+
+Needs sicompass-ui 0.2.14 and sicompass-sdk 0.9.22 (plugin protocol 1.11).
+
+New modes:
+
+- `v` is visual mode, in the file browser and the text editor: every row of a list gets a checkbox, and one action (edit, delete, cut, copy, paste) works on all checked rows, as one undo step. Ctrl+A checks all the rows shown, in the search too.
+- Trash mode in the file browser: the colon command `trash mode` shows the system trash. `r` puts a file back, Ctrl+C copies one out, and Delete asks before it deletes for good.
+- `g` is goto mode: a new tab on the list of programs, to search and walk to where it should be. Enter goes there, Escape closes it again.
+- Ctrl+Shift+V is paste mode: the last 32 things you cut or copied, to search and paste, also while you type. They are kept for the next start. Passwords never go in.
+- Insert scroll mode: a field taller than the window scrolls along with the caret, which went off the bottom of the window.
+- Ctrl+Shift+M explains every mode in one line, opened on the one you are in. The list of keys moved from `m` to Ctrl+M.
+- `m` shows or hides the meta of every list, the row that was called its header. It is hidden at first, and the choice is remembered.
+
+Faster:
+
+- A plugin starts when you open it in a tab, not in every tab at startup. Ctrl+F on the list of programs starts the rest.
+- Lists of 100,000 rows are as fast as short ones, in scroll mode and its search too.
+- Files are copied, cut and deleted in the background, with the progress in the header. Ctrl+Z stops a job and puts everything back.
+
+Screen readers and braille:
+
+- In insert mode every key says what it did, also Up, Down, Delete and the keys that select. A typed key is heard once, whatever the screen reader's echo is set to. Only with NVDA's "speak typed characters" off (NVDA+2) is typing silent.
+- The field you type in is a real text field to Orca on Linux desktops that support it, and to NVDA, so their own echo by character, word and sentence works.
+- VoiceOver speaks again what the app says, and says the row sicompass opens on.
+- The mark before a row is said by its letters: `ra` for the arrow right, nothing for the dash, and `la` before the parent's name. An empty row says "blank".
+
+Also:
+
+- There can be 128 tabs, and a tab keeps its last 128 steps to undo. At either limit the oldest goes to make room.
+- Colours show as they are written. They were too light. Inputs, links and buttons are one blue, and the field you type in has a border instead of a filled block.
+- The screensaver and the screen lock work while sicompass is open. The screen stays on only while a video plays.
+- Home and End in a field go to the sides of the line on screen, and the text around a field wraps while you type.
+- Ctrl+F lists what it finds under the folder it is in, and every search says `search:`.
+- A leading `-` or `+` is part of the name you type. Only a colon at the end makes a folder, or a row that can hold others.
+- The Store shows what is installed at every level right after an install or uninstall.
+- The window title is `sicompass - <program>`, and the icons have a light green background.
+- Every program in the Store has an update. Notes, project management, the file browser, the text editor, the spreadsheet and the word processor need this version. If you use notes or project management, read their release notes before you update them: the file each list keeps its settings in has a new name.
+
 ## 0.2.15
 
 Needs sicompass-ui 0.2.13 and sicompass-sdk 0.9.21 (plugin protocol 1.8).

@@ -13,7 +13,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.2.15"
+version = "0.2.16"
 edition = "2024"
 license = "GPL-3.0-only"
 
@@ -38,7 +38,7 @@ license = "GPL-3.0-only"
 # used unconditionally by lib_notes, lib_filebrowser and
 # lib_project_management — and the provider-scoped asset registry and
 # `read-asset` host import from 0.4.0, likewise required unconditionally.)
-sicompass-sdk = "0.9.21"
+sicompass-sdk = "0.9.22"
 sicompass-tutorial = { path = "lib/lib_tutorial" }
 sicompass-settings = { path = "lib/lib_settings" }
 sicompass-store = { path = "lib/lib_store" }
@@ -48,7 +48,7 @@ sicompass-updater = { path = "lib/lib_updater" }
 # (github:friendlyflow/sicompass-ui). Not on crates.io: pinned by git, to a `rev`
 # between releases and to `tag = "vX.Y.Z"` at a release. crane vendors it from
 # Cargo.lock like any git dependency, so there is no hash to maintain.
-sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", rev = "a75ebe2db462a514585ce3f4e9a6e2f718edbda4" }
+sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", tag = "v0.2.14" }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -161,14 +161,6 @@ wiremock = "0.6"
 # wordprocessor-plugin = { path = "../wordprocessor-plugin-sicompass" }
 # [patch."https://github.com/friendlyflow/sicompass-plugin-sdk"]
 # sicompass-sync = { path = "../sicompass-plugin-sdk/sicompass-sync" }
-
-# TEMPORARY, until the sicompass-sdk after 0.9.21 is on crates.io: the SDK commit with
-# plugin protocol 1.11 (visual mode, file jobs, trash mode, the meta of a list). By git rev, so CI and `nix build` can
-# fetch it. Remove it at the SDK release, together with the same patch in the
-# sibling repos.
-[patch.crates-io]
-sicompass-sdk = { git = "https://github.com/friendlyflow/sicompass-plugin-sdk", rev = "6c47e4a01dd6ee25121af2f8aac65f24ee203235" }
-
 
 # Optimize heavy third-party deps even in debug builds — html5ever and the
 # TLS/HTTP stack are 10-50x slower without optimizations.

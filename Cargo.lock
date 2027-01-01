@@ -196,8 +196,8 @@ checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
 
 [[package]]
 name = "arcade-plugin"
-version = "0.1.0"
-source = "git+https://github.com/friendlyflow/arcade-plugin-sicompass?rev=9dcf4878101451aeee13e3c1401c8864de943e5e#9dcf4878101451aeee13e3c1401c8864de943e5e"
+version = "0.1.1"
+source = "git+https://github.com/friendlyflow/arcade-plugin-sicompass?rev=0bdf8d81a89425d504bd6e9ee56846c85b37d431#0bdf8d81a89425d504bd6e9ee56846c85b37d431"
 dependencies = [
  "sicompass-sdk",
 ]
@@ -775,9 +775,10 @@ dependencies = [
 
 [[package]]
 name = "chatclient-plugin"
-version = "0.3.2"
-source = "git+https://github.com/friendlyflow/chatclient-plugin-sicompass?rev=250e7218ee3dffd5f03473e9cdc8ca1056394f6b#250e7218ee3dffd5f03473e9cdc8ca1056394f6b"
+version = "0.3.4"
+source = "git+https://github.com/friendlyflow/chatclient-plugin-sicompass?rev=45ffa1d2c19332c1a93503c1d3ffd2cb6217d0ad#45ffa1d2c19332c1a93503c1d3ffd2cb6217d0ad"
 dependencies = [
+ "rustls",
  "serde",
  "serde_json",
  "sicompass-sdk",
@@ -816,8 +817,8 @@ dependencies = [
 
 [[package]]
 name = "claude-plugin"
-version = "0.3.4"
-source = "git+https://github.com/friendlyflow/claude-plugin-sicompass?rev=3ea256854a7aeaf932583dde1cae07c48759eec9#3ea256854a7aeaf932583dde1cae07c48759eec9"
+version = "0.3.6"
+source = "git+https://github.com/friendlyflow/claude-plugin-sicompass?rev=f92f5a175b585bc1ab7f7a1e03886316cc7da857#f92f5a175b585bc1ab7f7a1e03886316cc7da857"
 dependencies = [
  "natord",
  "serde",
@@ -1271,8 +1272,8 @@ checksum = "5ac312ad587ffc81c0295a636520aff8b16a5f925c2a9f6a6b2f40453c25b1bc"
 
 [[package]]
 name = "emailclient-plugin"
-version = "0.3.2"
-source = "git+https://github.com/friendlyflow/emailclient-plugin-sicompass?rev=b4f01b4143c5fb35a0aabfb9e49b2e6c0dbe00a8#b4f01b4143c5fb35a0aabfb9e49b2e6c0dbe00a8"
+version = "0.3.4"
+source = "git+https://github.com/friendlyflow/emailclient-plugin-sicompass?rev=411b40b74f2ff0ebf88134b9048aabcaae3ff3f5#411b40b74f2ff0ebf88134b9048aabcaae3ff3f5"
 dependencies = [
  "async-imap",
  "async-trait",
@@ -1524,8 +1525,8 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "filebrowser-plugin"
-version = "0.3.6"
-source = "git+https://github.com/friendlyflow/filebrowser-plugin-sicompass?rev=fdb8008382bc0aff802ba60c78f39d84b8b931d6#fdb8008382bc0aff802ba60c78f39d84b8b931d6"
+version = "0.3.7"
+source = "git+https://github.com/friendlyflow/filebrowser-plugin-sicompass?rev=530184ca128ebae77aedd324c51dac0044d581f9#530184ca128ebae77aedd324c51dac0044d581f9"
 dependencies = [
  "base64 0.22.1",
  "libc",
@@ -1587,7 +1588,7 @@ version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "01203cb8918f5711e73891b347816d932046f95f54207710bda99beaeb423bf4"
 dependencies = [
- "fluent-langneg 0.13.1",
+ "fluent-langneg",
  "fluent-syntax",
  "intl-memoizer",
  "intl_pluralrules",
@@ -1604,15 +1605,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7eebbe59450baee8282d71676f3bfed5689aeab00b27545e83e5f14b1195e8b0"
 dependencies = [
  "unic-langid",
-]
-
-[[package]]
-name = "fluent-langneg"
-version = "0.14.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d5439a5e4ef14dc761bfe1d6ecbc4ba6fd698814ee65e7e623fa85aa9348dcc"
-dependencies = [
- "icu_locid",
 ]
 
 [[package]]
@@ -1893,8 +1885,8 @@ dependencies = [
 
 [[package]]
 name = "gitclient-plugin"
-version = "0.3.2"
-source = "git+https://github.com/friendlyflow/gitclient-plugin-sicompass?rev=bb2024f1c17223bd1fbfa4e25906388da956f789#bb2024f1c17223bd1fbfa4e25906388da956f789"
+version = "0.3.4"
+source = "git+https://github.com/friendlyflow/gitclient-plugin-sicompass?rev=e30c7d00b1b378ab687ecb4c8de39cbb96074a27#e30c7d00b1b378ab687ecb4c8de39cbb96074a27"
 dependencies = [
  "natord",
  "sicompass-sdk",
@@ -2281,22 +2273,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0"
 dependencies = [
  "displaydoc",
- "litemap 0.8.3",
- "tinystr 0.8.5",
- "writeable 0.6.4",
+ "litemap",
+ "tinystr",
+ "writeable",
  "zerovec",
-]
-
-[[package]]
-name = "icu_locid"
-version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "13acbb8371917fc971be86fc8057c41a64b521c184808a698c02acc242dbf637"
-dependencies = [
- "displaydoc",
- "litemap 0.7.5",
- "tinystr 0.7.6",
- "writeable 0.5.5",
 ]
 
 [[package]]
@@ -2348,7 +2328,7 @@ checksum = "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514"
 dependencies = [
  "displaydoc",
  "icu_locale_core",
- "writeable 0.6.4",
+ "writeable",
  "yoke",
  "zerofrom",
  "zerotrie",
@@ -2704,12 +2684,6 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "litemap"
-version = "0.7.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23fb14cb19457329c82206317a5663005a4d404783dc74f4252769b0d5f42856"
-
-[[package]]
-name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
@@ -3020,8 +2994,8 @@ checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
 
 [[package]]
 name = "notes-plugin"
-version = "0.4.6"
-source = "git+https://github.com/friendlyflow/notes-plugin-sicompass?rev=c2c772419081d162a434ca93419277257a0af238#c2c772419081d162a434ca93419277257a0af238"
+version = "0.4.7"
+source = "git+https://github.com/friendlyflow/notes-plugin-sicompass?rev=cf06876d5675418a8dbae6448e95c2efc0748268#cf06876d5675418a8dbae6448e95c2efc0748268"
 dependencies = [
  "rustls",
  "serde",
@@ -3443,8 +3417,8 @@ dependencies = [
 
 [[package]]
 name = "photoalbum-plugin"
-version = "0.1.0"
-source = "git+https://github.com/friendlyflow/photoalbum-plugin-sicompass?rev=8537b4104d1555cddcc9bd6599a9b9e1264c590d#8537b4104d1555cddcc9bd6599a9b9e1264c590d"
+version = "0.1.1"
+source = "git+https://github.com/friendlyflow/photoalbum-plugin-sicompass?rev=e37f7692d170d8466e974260415b689c43c518b1#e37f7692d170d8466e974260415b689c43c518b1"
 dependencies = [
  "sicompass-sdk",
 ]
@@ -3699,8 +3673,8 @@ dependencies = [
 
 [[package]]
 name = "projectmanagement-plugin"
-version = "0.4.8"
-source = "git+https://github.com/friendlyflow/projectmanagement-plugin-sicompass?rev=13f02af554898dfcce3e7142f14e7309b3a1fef9#13f02af554898dfcce3e7142f14e7309b3a1fef9"
+version = "0.4.9"
+source = "git+https://github.com/friendlyflow/projectmanagement-plugin-sicompass?rev=aa2f2b1c0db7d28bccd7f398b904fa98e2e7e6ab#aa2f2b1c0db7d28bccd7f398b904fa98e2e7e6ab"
 dependencies = [
  "rustls",
  "serde",
@@ -4605,7 +4579,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sicompass"
-version = "0.2.15"
+version = "0.2.16"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -4662,7 +4636,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-builtins"
-version = "0.2.15"
+version = "0.2.16"
 dependencies = [
  "sicompass-sdk",
  "sicompass-settings",
@@ -4672,15 +4646,15 @@ dependencies = [
 
 [[package]]
 name = "sicompass-sdk"
-version = "0.9.21"
-source = "git+https://github.com/friendlyflow/sicompass-plugin-sdk?rev=6c47e4a01dd6ee25121af2f8aac65f24ee203235#6c47e4a01dd6ee25121af2f8aac65f24ee203235"
+version = "0.9.22"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "81b736124e62635b1a756cdc7653b4a03a2b0299bb6cb73d83fe722c0ded989a"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
  "ed25519-dalek",
  "flate2",
  "fluent",
- "fluent-langneg 0.14.2",
  "fontdb",
  "getrandom 0.3.4",
  "intl-memoizer",
@@ -4696,16 +4670,14 @@ dependencies = [
  "trash",
  "ttf-parser",
  "unic-langid",
- "unicode-normalization",
  "url",
  "windows-sys 0.61.2",
  "winreg 0.56.0",
- "xdg",
 ]
 
 [[package]]
 name = "sicompass-settings"
-version = "0.2.15"
+version = "0.2.16"
 dependencies = [
  "async-trait",
  "serde",
@@ -4716,7 +4688,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-store"
-version = "0.2.15"
+version = "0.2.16"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
@@ -4734,7 +4706,7 @@ dependencies = [
 [[package]]
 name = "sicompass-sync"
 version = "0.5.0"
-source = "git+https://github.com/friendlyflow/sicompass-plugin-sdk?rev=6c47e4a01dd6ee25121af2f8aac65f24ee203235#6c47e4a01dd6ee25121af2f8aac65f24ee203235"
+source = "git+https://github.com/friendlyflow/sicompass-plugin-sdk?tag=v0.9.22#7cc6312b8e42ad57779dfb5b317cdb5b6fcdde0c"
 dependencies = [
  "serde",
  "serde_json",
@@ -4743,7 +4715,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-tutorial"
-version = "0.2.15"
+version = "0.2.16"
 dependencies = [
  "serde_json",
  "sicompass-sdk",
@@ -4752,8 +4724,8 @@ dependencies = [
 
 [[package]]
 name = "sicompass-ui"
-version = "0.2.13"
-source = "git+https://github.com/friendlyflow/sicompass-ui?rev=a75ebe2db462a514585ce3f4e9a6e2f718edbda4#a75ebe2db462a514585ce3f4e9a6e2f718edbda4"
+version = "0.2.14"
+source = "git+https://github.com/friendlyflow/sicompass-ui?tag=v0.2.14#611988357046839636e0626bf743019ae45b8db7"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -4787,7 +4759,7 @@ dependencies = [
 
 [[package]]
 name = "sicompass-updater"
-version = "0.2.15"
+version = "0.2.16"
 dependencies = [
  "reqwest",
  "semver",
@@ -5136,8 +5108,8 @@ dependencies = [
 
 [[package]]
 name = "terminal-plugin"
-version = "0.3.6"
-source = "git+https://github.com/friendlyflow/terminal-plugin-sicompass?rev=98ebd3bef60129d230b4ab0efd85b94a382e962f#98ebd3bef60129d230b4ab0efd85b94a382e962f"
+version = "0.3.7"
+source = "git+https://github.com/friendlyflow/terminal-plugin-sicompass?rev=80725925c661350fd1f19910620fb2c43f2f6a9b#80725925c661350fd1f19910620fb2c43f2f6a9b"
 dependencies = [
  "libc",
  "natord",
@@ -5154,8 +5126,8 @@ checksum = "8f50febec83f5ee1df3015341d8bd429f2d1cc62bcba7ea2076759d315084683"
 
 [[package]]
 name = "texteditor-plugin"
-version = "0.3.4"
-source = "git+https://github.com/friendlyflow/texteditor-plugin-sicompass?rev=a18e0069fbad4352e24fdf11b25ca9861d75e3db#a18e0069fbad4352e24fdf11b25ca9861d75e3db"
+version = "0.3.5"
+source = "git+https://github.com/friendlyflow/texteditor-plugin-sicompass?rev=ca94b90ab17466297c193ebf4de046f55c49d905#ca94b90ab17466297c193ebf4de046f55c49d905"
 dependencies = [
  "base64 0.22.1",
  "libc",
@@ -5254,15 +5226,6 @@ checksum = "7e689342a48d2ea927c87ea50cabf8594854bf940e9310208848d680d668ed85"
 dependencies = [
  "num-conv",
  "time-core",
-]
-
-[[package]]
-name = "tinystr"
-version = "0.7.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9117f5d4db391c1cf6927e7bea3db74b9a1c1add8f7eda9ffd5364f40f57b82f"
-dependencies = [
- "displaydoc",
 ]
 
 [[package]]
@@ -5601,7 +5564,7 @@ version = "0.9.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dce1bf08044d4b7a94028c93786f8566047edc11110595914de93362559bc658"
 dependencies = [
- "tinystr 0.8.5",
+ "tinystr",
 ]
 
 [[package]]
@@ -5790,8 +5753,8 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "videostore-plugin"
-version = "0.1.0"
-source = "git+https://github.com/friendlyflow/videostore-plugin-sicompass?rev=8d976c197331fd95a9211215c11bc825a97185be#8d976c197331fd95a9211215c11bc825a97185be"
+version = "0.1.1"
+source = "git+https://github.com/friendlyflow/videostore-plugin-sicompass?rev=21a3efce38c01b3fa2e5c547f387005cdf9650a2#21a3efce38c01b3fa2e5c547f387005cdf9650a2"
 dependencies = [
  "sicompass-sdk",
 ]
@@ -5918,8 +5881,8 @@ dependencies = [
 
 [[package]]
 name = "webbrowser-plugin"
-version = "0.3.3"
-source = "git+https://github.com/friendlyflow/webbrowser-plugin-sicompass?rev=2c45dfb13dbe660a4d19a3cf8d9d34b82223e1bd#2c45dfb13dbe660a4d19a3cf8d9d34b82223e1bd"
+version = "0.3.5"
+source = "git+https://github.com/friendlyflow/webbrowser-plugin-sicompass?rev=6620a30f27150196442e9889053478f2ebeedae8#6620a30f27150196442e9889053478f2ebeedae8"
 dependencies = [
  "libc",
  "scraper",
@@ -6295,8 +6258,8 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wordprocessor-plugin"
-version = "0.1.0"
-source = "git+https://github.com/friendlyflow/wordprocessor-plugin-sicompass?rev=c2576012dec08d9b5df661add509c03073690f36#c2576012dec08d9b5df661add509c03073690f36"
+version = "0.1.1"
+source = "git+https://github.com/friendlyflow/wordprocessor-plugin-sicompass?rev=1531d4a1d188d6601eceb1cb729dbe343a5e5205#1531d4a1d188d6601eceb1cb729dbe343a5e5205"
 dependencies = [
  "base64 0.22.1",
  "hayro",
@@ -6328,12 +6291,6 @@ dependencies = [
 
 [[package]]
 name = "writeable"
-version = "0.5.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e9df38ee2d2c3c5948ea468a8406ff0db0b29ae1ffde1bcf20ef305bcc95c51"
-
-[[package]]
-name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
@@ -6347,12 +6304,6 @@ dependencies = [
  "libc",
  "rustix",
 ]
-
-[[package]]
-name = "xdg"
-version = "3.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2fb433233f2df9344722454bc7e96465c9d03bff9d77c248f9e7523fe79585b5"
 
 [[package]]
 name = "y4m"

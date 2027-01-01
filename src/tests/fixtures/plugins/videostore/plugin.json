@@ -3,7 +3,7 @@
   "displayName": "video store",
   "type": "process",
   "entry": "plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "0.2.4",
   "description": "videostore-description",
   "markup": true,

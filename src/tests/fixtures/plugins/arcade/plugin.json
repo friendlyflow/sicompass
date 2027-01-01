@@ -3,8 +3,8 @@
   "displayName": "arcade",
   "type": "process",
   "entry": "plugin",
-  "version": "0.1.0",
-  "minAppVersion": "0.2.9",
+  "version": "0.1.1",
+  "minAppVersion": "0.2.10",
   "description": "arcade-description",
   "permissions": {}
 }
