@@ -168,7 +168,7 @@ the icon.
 - **Many at once**: v puts a checkbox on every row of a folder or a text file, and you rename, edit, cut, copy or delete all checked rows in one step, with one undo. Files are copied and deleted in the background
 - **Mouse and touch too**: a click uses a line at once, a click on the line above the list goes back, a right click is Escape, and a swipe goes back or in. The tutorial teaches it all
 - **Native accessibility**: built-in screen reader support on Linux, macOS, and Windows
-- **Help built in**: Tab opens a short beginner's manual from anywhere, and the tutorial lets you try every element and key
+- **Help built in**: Tab opens a short beginner's manual from anywhere, Ctrl+M lists the keys that work where you are, Ctrl+Shift+M explains every mode, and the tutorial lets you try every element and key
 - **Cross-platform**: packaged for Windows, macOS, and Linux, with paths, shells, and PTYs routed through platform helpers
 - **High-performance rendering**: Vulkan graphics with a FreeType2 glyph atlas
 - **Extensible**: plugins, installed and updated from the built-in Store without a restart
@@ -212,10 +212,10 @@ draws it as a grid with its values. In the word processor a document is a list
 of paragraphs, a list's items are their children, and d shows the page as it
 prints. You type plain text, and in Insert, Ctrl+: on highlighted text makes it
 bold, italic, underlined, highlighted, red, blue or green, or a link. A
-document's header holds the page size and the fonts, which are the computer's
-own, picked from a list, and a document saves as PDF and HTML. Both programs read office
-files (Excel and OpenOffice spreadsheets, Word and OpenOffice documents)
-without writing them.
+document's meta, which m shows and hides, holds the page size and the fonts,
+which are the computer's own, picked from a list, and a document saves as PDF
+and HTML. Both programs read office files (Excel and OpenOffice spreadsheets,
+Word and OpenOffice documents) without writing them.
 
 ## The IDE
 

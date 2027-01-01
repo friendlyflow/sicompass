@@ -146,9 +146,9 @@ refuse".
 
 ## Notes
 
-Every list opens with a `header` row carrying that list's SHA-256, the root
-included — so the first row of the notes provider is the tree's root hash, and a
-glance at it says whether anything anywhere below has changed. The hashes are
+Every list opens with a `meta` row (on screen once `m` shows it) holding that
+list's SHA-256, the root included — so the meta of the notes provider's own list
+is the tree's root hash, and a glance at it says whether anything anywhere below has changed. The hashes are
 recomputed from the tree on demand, never cached, so any text change, insert,
 delete or reorder moves the affected node's hash and every ancestor's up to the
 root. Visibility is excluded, deliberately: publishing a note changes its
@@ -171,8 +171,7 @@ Not reversible, and worth stating:
 
 - A note deleted **outside** the app. Undo restores the app's tree and writes it
   back, so the file returns only if the tree still held it.
-- A `.header` (`.listmeta` in a store saved before the rename) rewritten by
-  another process, or by a sync. The provider reconciles the directory against
+- A `.meta` rewritten by another process, or by a sync. The provider reconciles the directory against
   its tree on every save; it does not merge.
 - Reading the store can fail (a note that is not valid UTF-8, a permission
   error). That is **not** treated as an empty tree: nothing is written at all

@@ -211,6 +211,8 @@ static SECTIONS: &[Node] = &[
                     Leaf("tutorial-sc-gen-f5"),
                     Leaf("tutorial-sc-gen-whereami"),
                     Leaf("tutorial-sc-gen-meta"),
+                    Leaf("tutorial-sc-gen-keys"),
+                    Leaf("tutorial-sc-gen-modes"),
                     Leaf("tutorial-sc-gen-dashboard"),
                     Leaf("tutorial-sc-gen-bookmark"),
                     Leaf("tutorial-sc-gen-insert"),

@@ -48,7 +48,7 @@ sicompass-updater = { path = "lib/lib_updater" }
 # (github:friendlyflow/sicompass-ui). Not on crates.io: pinned by git, to a `rev`
 # between releases and to `tag = "vX.Y.Z"` at a release. crane vendors it from
 # Cargo.lock like any git dependency, so there is no hash to maintain.
-sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", rev = "6fa81fc9b4a5f3f867de39120bb3e346a54f1a6a" }
+sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", rev = "24f8364dcf8a1185ee336274e1c604e49a8d7bf5" }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -149,13 +149,26 @@ wiremock = "0.6"
 #
 # [patch."https://github.com/friendlyflow/sicompass-ui"]
 # sicompass-ui = { path = "../sicompass-ui" }
+#
+# And for the plugins the tests run (dev-dependencies in src/Cargo.toml):
+#
+# [patch."https://github.com/friendlyflow/notes-plugin-sicompass"]
+# notes-plugin = { path = "../notes-plugin-sicompass" }
+# [patch."https://github.com/friendlyflow/projectmanagement-plugin-sicompass"]
+# projectmanagement-plugin = { path = "../projectmanagement-plugin-sicompass" }
+# [patch."https://github.com/friendlyflow/texteditor-plugin-sicompass"]
+# texteditor-plugin = { path = "../texteditor-plugin-sicompass" }
+# [patch."https://github.com/friendlyflow/wordprocessor-plugin-sicompass"]
+# wordprocessor-plugin = { path = "../wordprocessor-plugin-sicompass" }
+# [patch."https://github.com/friendlyflow/sicompass-plugin-sdk"]
+# sicompass-sync = { path = "../sicompass-plugin-sdk/sicompass-sync" }
 
 # TEMPORARY, until the sicompass-sdk after 0.9.21 is on crates.io: the SDK commit with
-# plugin protocol 1.10 (visual mode, file jobs, trash mode). By git rev, so CI and `nix build` can
-# fetch it. Remove it at the SDK release, together with the same patch in sicompass-ui,
-# the file browser and the text editor.
+# plugin protocol 1.11 (visual mode, file jobs, trash mode, the meta of a list). By git rev, so CI and `nix build` can
+# fetch it. Remove it at the SDK release, together with the same patch in the
+# sibling repos.
 [patch.crates-io]
-sicompass-sdk = { git = "https://github.com/friendlyflow/sicompass-plugin-sdk", rev = "463a72d04363e868af4dce0c3b946fefbf957827" }
+sicompass-sdk = { git = "https://github.com/friendlyflow/sicompass-plugin-sdk", rev = "6c47e4a01dd6ee25121af2f8aac65f24ee203235" }
 
 
 # Optimize heavy third-party deps even in debug builds — html5ever and the

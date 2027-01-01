@@ -24,7 +24,7 @@ texteditor-error-reason-line-gone = that line is no longer in the file
 # A .ff file: a tree of nodes, each hashed over its children and its text.
 # Every level of a .ff file opens with this row. Inside it: the hash of the
 # node whose children the level shows.
-texteditor-ff-header = header
+texteditor-ff-meta = meta
 texteditor-ff-sha256 = sha256: { $hash }
 texteditor-ff-invalid = (not a valid .ff file: { $err })
 texteditor-ff-reason-truncated = it ends in the middle of a node

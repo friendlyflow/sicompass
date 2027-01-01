@@ -349,7 +349,7 @@ login screen ever calls. The sicompass-ui repo's Stop hook checks this.
 
 Where the renderer needs something only the embedder can answer, it asks:
 
-- `registry::HostHooks` — ten methods, every one defaulting to a no-op, stored
+- `registry::HostHooks` — twelve methods, every one defaulting to a no-op, stored
   on `AppRenderer`. The app installs `boot::ProgramsHooks`; the greeter takes
   the defaults, which are all correct for something with no settings file, no
   updater and no tabs. Integration tests must install the app's hooks too (see

@@ -119,6 +119,14 @@ impl HostHooks for ProgramsHooks {
         crate::programs::write_maximized(maximized);
     }
 
+    fn read_meta_shown(&self) -> bool {
+        crate::programs::read_meta_shown()
+    }
+
+    fn write_meta_shown(&self, shown: bool) {
+        crate::programs::write_meta_shown(shown);
+    }
+
     fn read_font_scale(&self) -> f32 {
         crate::programs::read_font_scale_with(self.shared_accessibility.as_deref())
     }
@@ -153,6 +161,7 @@ pub fn app_state(hooks: ProgramsHooks) -> Result<AppState, SiError> {
         .renderer
         .sheets
         .set_user(hooks.user_stylesheet().as_deref());
+    state.renderer.meta_shown = hooks.read_meta_shown();
     state.renderer.hooks = Box::new(hooks);
 
     // Load providers (tutorial + settings by default)

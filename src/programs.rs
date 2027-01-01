@@ -1567,10 +1567,36 @@ fn migrate_editor_to_text_editor(path: &Path) {
 /// Read `sicompass.maximized` from settings.json.
 /// Returns `false` if absent, unparseable, or file missing.
 pub fn read_maximized() -> bool {
-    let Some(path) = sicompass_sdk::platform::main_config_path() else {
-        return false;
-    };
-    let Ok(data) = std::fs::read_to_string(&path) else {
+    read_switch("maximized")
+}
+
+/// Persist `sicompass.maximized` to settings.json, preserving every other key.
+///
+/// The maximize/restore checkbox was removed from the settings UI, so this is
+/// the sole writer of the window-state value (read back by [`read_maximized`]
+/// at startup).
+pub fn write_maximized(value: bool) {
+    write_switch("maximized", value);
+}
+
+/// Read `sicompass.metaShown` from settings.json: whether `m` left the meta of the
+/// lists on screen. Hidden if absent.
+pub fn read_meta_shown() -> bool {
+    read_switch("metaShown")
+}
+
+/// Persist `sicompass.metaShown`, which has no row in the settings: `m` is its only writer.
+pub fn write_meta_shown(value: bool) {
+    write_switch("metaShown", value);
+}
+
+/// A switch in the `sicompass` section that has no row in the settings.
+fn read_switch(key: &str) -> bool {
+    sicompass_sdk::platform::main_config_path().is_some_and(|path| read_switch_at(&path, key))
+}
+
+fn read_switch_at(path: &std::path::Path, key: &str) -> bool {
+    let Ok(data) = std::fs::read_to_string(path) else {
         return false;
     };
     let Ok(root) = serde_json::from_str::<serde_json::Value>(&data) else {
@@ -1579,7 +1605,7 @@ pub fn read_maximized() -> bool {
     let val = root
         .get("sicompass")
         .and_then(|v| v.as_object())
-        .and_then(|s| s.get("maximized"));
+        .and_then(|s| s.get(key));
     match val {
         Some(serde_json::Value::Bool(b)) => *b,
         Some(serde_json::Value::String(s)) => s == "true",
@@ -1587,29 +1613,28 @@ pub fn read_maximized() -> bool {
     }
 }
 
-/// Persist `sicompass.maximized` to settings.json, preserving every other key.
-///
-/// The maximize/restore checkbox was removed from the settings UI, so this is
-/// the sole writer of the window-state value (read back by [`read_maximized`]
-/// at startup). Mirrors the settings provider's safe merge-write: load the
+/// Write one of them. Mirrors the settings provider's safe merge-write: load the
 /// existing root, set the one key, atomic-write the whole file back. Aborts —
 /// leaving the file intact — if it exists but can't be read or parsed, so a
 /// transient failure never wipes the user's config.
-pub fn write_maximized(value: bool) {
+fn write_switch(key: &str, value: bool) {
+    if let Some(path) = sicompass_sdk::platform::main_config_path() {
+        write_switch_at(&path, key, value);
+    }
+}
+
+fn write_switch_at(path: &std::path::Path, key: &str, value: bool) {
     // Only touch the file when the value actually changes — never rewrite
     // (and so never reformat / "refresh") settings.json for a no-op toggle.
-    if read_maximized() == value {
+    if read_switch_at(path, key) == value {
         return;
     }
-    let Some(path) = sicompass_sdk::platform::main_config_path() else {
-        return;
-    };
     if let Some(parent) = path.parent() {
         sicompass_sdk::platform::make_dirs(parent);
     }
     // Only a genuinely missing file may start from scratch; an existing but
     // unreadable/corrupt file is left untouched rather than clobbered.
-    let mut root = match std::fs::read_to_string(&path) {
+    let mut root = match std::fs::read_to_string(path) {
         Ok(data) => match serde_json::from_str::<serde_json::Value>(&data) {
             Ok(serde_json::Value::Object(m)) => m,
             _ => return,
@@ -1622,10 +1647,10 @@ pub fn write_maximized(value: bool) {
         .entry("sicompass".to_owned())
         .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
     if let serde_json::Value::Object(m) = sec {
-        m.insert("maximized".to_owned(), serde_json::Value::Bool(value));
+        m.insert(key.to_owned(), serde_json::Value::Bool(value));
     }
     if let Ok(json) = serde_json::to_string_pretty(&serde_json::Value::Object(root)) {
-        let _ = sicompass_sdk::platform::atomic_write(&path, &json);
+        let _ = sicompass_sdk::platform::atomic_write(path, &json);
     }
 }
 
@@ -3247,6 +3272,34 @@ mod tests {
         let r = AppRenderer::new();
         assert_eq!(r.palette_theme, PaletteTheme::Dark);
         assert_eq!(r.palette().background, PALETTE_DARK.background);
+    }
+
+    // --- switches with no row in the settings (maximized, metaShown) ---
+
+    #[test]
+    fn whether_the_meta_is_shown_is_kept_beside_what_the_file_holds() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        assert!(
+            !read_switch_at(&path, "metaShown"),
+            "hidden on a first start"
+        );
+        write_switch_at(&path, "metaShown", false);
+        assert!(!path.exists(), "nothing to write");
+
+        std::fs::write(&path, r#"{"sicompass":{"theme":"dark"},"notes":{"a":1}}"#).unwrap();
+        write_switch_at(&path, "metaShown", true);
+        assert!(read_switch_at(&path, "metaShown"));
+        let saved: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["sicompass"]["theme"], "dark");
+        assert_eq!(saved["notes"]["a"], 1);
+        write_switch_at(&path, "metaShown", false);
+        assert!(!read_switch_at(&path, "metaShown"));
+
+        std::fs::write(&path, "not json").unwrap();
+        write_switch_at(&path, "metaShown", true);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "not json");
     }
 
     // --- apply_setting (maximized) ---

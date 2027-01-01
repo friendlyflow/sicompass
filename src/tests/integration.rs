@@ -88,6 +88,9 @@ impl sicompass::registry::HostHooks for TestHooks {
         self.0.write_maximized(maximized);
     }
 
+    // `read_meta_shown` and `write_meta_shown` keep their defaults: a test that presses `m`
+    // writes no settings file, which every test here would share.
+
     fn read_font_scale(&self) -> f32 {
         self.0.read_font_scale()
     }
@@ -1877,7 +1880,7 @@ fn test_full_workflow() {
 }
 
 // ---------------------------------------------------------------------------
-// Tests: Meta menu (M key)
+// Tests: Meta mode (Ctrl+M)
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -1890,7 +1893,7 @@ fn test_meta_enters_coordinate() {
     press_right(h.r());
     assert_eq!(h.renderer.coordinate, Coordinate::General);
 
-    press(h.r(), Keycode::M);
+    press_ctrl(h.r(), Keycode::M);
     assert_eq!(h.renderer.coordinate, Coordinate::Meta);
     assert!(
         !h.renderer.total_list.is_empty(),
@@ -1906,7 +1909,7 @@ fn test_meta_shows_hints() {
         .expect("filebrowser not found");
     navigate_to_provider(h.r(), fb_idx);
     press_right(h.r());
-    press(h.r(), Keycode::M);
+    press_ctrl(h.r(), Keycode::M);
     assert_eq!(h.renderer.coordinate, Coordinate::Meta);
     assert!(
         h.renderer.total_list.len() >= 3,
@@ -1925,7 +1928,7 @@ fn test_escape_from_meta_restores_position() {
     let saved_id = h.renderer.current_id.clone();
     let saved_index = h.renderer.list_index;
 
-    press(h.r(), Keycode::M);
+    press_ctrl(h.r(), Keycode::M);
     assert_eq!(h.renderer.coordinate, Coordinate::Meta);
 
     press(h.r(), Keycode::Escape);
@@ -1942,7 +1945,7 @@ fn test_left_noop_in_meta() {
         .expect("filebrowser not found");
     navigate_to_provider(h.r(), fb_idx);
     press_right(h.r());
-    press(h.r(), Keycode::M);
+    press_ctrl(h.r(), Keycode::M);
     let list_before = h.renderer.total_list.len();
 
     press_left(h.r());
@@ -1962,7 +1965,7 @@ fn test_up_down_in_meta() {
         .expect("filebrowser not found");
     navigate_to_provider(h.r(), fb_idx);
     press_right(h.r());
-    press(h.r(), Keycode::M);
+    press_ctrl(h.r(), Keycode::M);
     assert_eq!(h.renderer.list_index, 0);
 
     press_down(h.r());
@@ -1979,7 +1982,7 @@ fn test_right_noop_in_meta() {
         .expect("filebrowser not found");
     navigate_to_provider(h.r(), fb_idx);
     press_right(h.r());
-    press(h.r(), Keycode::M);
+    press_ctrl(h.r(), Keycode::M);
 
     press_right(h.r());
     assert_eq!(
@@ -1994,7 +1997,7 @@ fn test_meta_at_root_shows_root_hints() {
     let mut h = Harness::new();
     assert_eq!(h.renderer.current_id.depth(), 1, "should be at root");
 
-    press(h.r(), Keycode::M);
+    press_ctrl(h.r(), Keycode::M);
     assert_eq!(h.renderer.coordinate, Coordinate::Meta);
     assert!(
         !h.renderer.total_list.is_empty(),
@@ -2055,10 +2058,10 @@ fn editor_renderer_in(coord: Coordinate) -> AppRenderer {
 
 #[test]
 fn meta_key_enters_meta_from_editor_general() {
-    // M works in General even when the active provider is an editor
+    // Ctrl+M works in General even when the active provider is an editor
     // (i.e. after Escape from Insert).
     let mut r = editor_renderer_in(Coordinate::General);
-    press(&mut r, Keycode::M);
+    press_ctrl(&mut r, Keycode::M);
     assert_eq!(r.coordinate, Coordinate::Meta);
     assert_eq!(r.previous_coordinate, Coordinate::General);
 }
@@ -2066,21 +2069,21 @@ fn meta_key_enters_meta_from_editor_general() {
 #[test]
 fn meta_key_does_not_enter_meta_from_editor_normal() {
     let mut r = editor_renderer_in(Coordinate::Normal);
-    press(&mut r, Keycode::M);
+    press_ctrl(&mut r, Keycode::M);
     assert_eq!(r.coordinate, Coordinate::Normal);
 }
 
 #[test]
 fn meta_key_does_not_enter_meta_from_editor_visual() {
     let mut r = editor_renderer_in(Coordinate::Visual);
-    press(&mut r, Keycode::M);
+    press_ctrl(&mut r, Keycode::M);
     assert_eq!(r.coordinate, Coordinate::Visual);
 }
 
 #[test]
 fn meta_key_does_not_enter_meta_from_editor_insert() {
     let mut r = editor_renderer_in(Coordinate::Insert);
-    press(&mut r, Keycode::M);
+    press_ctrl(&mut r, Keycode::M);
     assert_eq!(r.coordinate, Coordinate::Insert);
 }
 
@@ -4650,8 +4653,8 @@ fn root_allows_navigation_tab_ctrl_f_meta_d_space() {
     press_escape(h.r());
     assert_eq!(h.renderer.coordinate, Coordinate::General);
 
-    // M enters Meta
-    press(h.r(), Keycode::M);
+    // Ctrl+M enters Meta
+    press_ctrl(h.r(), Keycode::M);
     assert_eq!(h.renderer.coordinate, Coordinate::Meta);
     press_escape(h.r());
     assert_eq!(h.renderer.coordinate, Coordinate::General);
@@ -8643,13 +8646,13 @@ fn text_editor_provider_lists_directory_and_parses_file() {
     );
     editor.pop_path();
 
-    // A `.ff` file is what has levels. Its first row is the level's header.
+    // A `.ff` file is what has levels. Its first row is the level's meta.
     editor.push_path("code.ff");
     let file_items = editor.fetch();
     assert_eq!(
         file_items.len(),
         3,
-        "code.ff should open as its header and 2 top-level elements"
+        "code.ff should open as its meta and 2 top-level elements"
     );
     let section = file_items[1]
         .as_obj()
@@ -8659,7 +8662,7 @@ fn text_editor_provider_lists_directory_and_parses_file() {
         "functions:",
         "section key should strip to 'functions:'"
     );
-    assert_eq!(section.children.len(), 3, "its header and 2 elements");
+    assert_eq!(section.children.len(), 3, "its meta and 2 elements");
     let end_raw = file_items[2]
         .as_str()
         .expect("the second element should be a Str");
@@ -8668,7 +8671,7 @@ fn text_editor_provider_lists_directory_and_parses_file() {
     // Navigating into a section returns its children (stripped keys).
     editor.push_path("functions:");
     let section_items = editor.fetch();
-    assert_eq!(section_items.len(), 3, "its header and 2 elements");
+    assert_eq!(section_items.len(), 3, "its meta and 2 elements");
     let foo_raw = section_items[1]
         .as_str()
         .expect("first child should be a Str");
@@ -17974,8 +17977,8 @@ fn no_general_mode_key_goes_silent_inside_a_shell() {
     assert_eq!(renderer.coordinate, at_rest);
 
     // M: the hint screen, and Escape back.
-    press(&mut renderer, Keycode::M);
-    assert_eq!(renderer.coordinate, Coordinate::Meta, "M");
+    press_ctrl(&mut renderer, Keycode::M);
+    assert_eq!(renderer.coordinate, Coordinate::Meta, "Ctrl+M");
     press_escape(&mut renderer);
     assert_eq!(renderer.coordinate, at_rest, "Escape out of Meta");
 
@@ -18934,10 +18937,12 @@ fn plugin_provider_granted(name: &str, storage: Option<&Path>, env: Env) -> Box<
     )
 }
 
-/// A second app over the same store — what a restart looks like.
+/// A second app over the same store — what a restart looks like. With the meta of
+/// each list on screen (`m`), so a row's place on screen is its place in the list.
 fn notes_app_at(dir: &std::path::Path) -> AppRenderer {
     ensure_builtins();
     let mut renderer = app_renderer();
+    renderer.meta_shown = true;
     let notes = plugin_provider("notes", &dir.join("notes"));
     register(&mut renderer, notes);
     renderer.current_id = IdArray::new();
@@ -19217,7 +19222,7 @@ fn the_buffers_are_kept_only_where_the_app_says() {
 }
 
 #[test]
-fn the_header_row_cannot_be_deleted() {
+fn the_meta_row_cannot_be_deleted() {
     let (mut r, _tmp) = harness_with_notes();
     press_right(&mut r);
     // A note with children, so it can be entered.
@@ -19226,7 +19231,7 @@ fn the_header_row_cannot_be_deleted() {
     press_enter(&mut r);
     sicompass::list::create_list_current_layer(&mut r);
 
-    // Move into it; the header row is the first thing there.
+    // Move into it; the meta row is the first thing there.
     let idx = r
         .total_list
         .iter()
@@ -19237,11 +19242,8 @@ fn the_header_row_cannot_be_deleted() {
     sicompass::list::create_list_current_layer(&mut r);
     let before = screen(&r);
     assert!(
-        before
-            .first()
-            .map(|l| l.contains("header"))
-            .unwrap_or(false),
-        "header row leads the level: {before:?}"
+        before.first().map(|l| l.contains("meta")).unwrap_or(false),
+        "meta row leads the level: {before:?}"
     );
 
     r.current_id.set_last(0);
@@ -19257,9 +19259,9 @@ fn the_header_row_cannot_be_deleted() {
     assert!(
         screen(&r)
             .first()
-            .map(|l| l.contains("header"))
+            .map(|l| l.contains("meta"))
             .unwrap_or(false),
-        "and the header row is still there: {:?}",
+        "and the meta row is still there: {:?}",
         screen(&r)
     );
 }
@@ -19312,8 +19314,8 @@ fn ctrl_d_in_the_file_browser_still_deletes_the_file() {
 /// Put the cursor on the row whose label contains `needle`.
 ///
 /// By label rather than by index on purpose: every list opens with its
-/// `header` row, so index 0 is never the first note, and a test that
-/// counted rows would silently start asserting about the header.
+/// `meta` row, so index 0 is never the first note, and a test that
+/// counted rows would silently start asserting about the meta.
 fn focus_row(r: &mut AppRenderer, needle: &str) {
     let idx = r
         .total_list
@@ -19324,11 +19326,11 @@ fn focus_row(r: &mut AppRenderer, needle: &str) {
     r.list_index = idx;
 }
 
-/// The note rows on screen, without the `header` row.
+/// The note rows on screen, without the `meta` row.
 fn notes_on_screen(r: &AppRenderer) -> Vec<String> {
     screen(r)
         .into_iter()
-        .filter(|l| !l.contains("header"))
+        .filter(|l| !l.contains("meta"))
         .collect()
 }
 
@@ -19449,7 +19451,7 @@ fn a_note_that_reads_like_another_gets_the_cursor() {
     let at = |r: &AppRenderer| r.current_id.last().unwrap();
     let (mut r, _tmp) = harness_with_notes();
     press_right(&mut r);
-    // Row 0 is the header.
+    // Row 0 is the meta.
     add_note(&mut r, "same\ntext");
     assert_eq!(at(&r), 1);
     add_note(&mut r, "same\ntext:");
@@ -19494,7 +19496,7 @@ fn a_line_added_in_the_second_of_two_equal_notes_stays_there() {
 fn notes_that_read_the_same() -> (AppRenderer, TempDir) {
     let (mut r, tmp) = harness_with_notes();
     press_right(&mut r);
-    // Row 0 is the header.
+    // Row 0 is the meta.
     for (text, line) in [
         ("same:", Some("in the first")),
         ("same", None),
@@ -19607,7 +19609,7 @@ fn a_search_finds_the_line_in_the_right_one_of_several_equal_notes() {
 }
 
 /// The same, one level down, where the list also opens with its meta row — so
-/// the index the placeholder went in at is offset by the header too.
+/// the index the placeholder went in at is offset by the meta too.
 #[test]
 fn ctrl_a_inside_a_note_lands_on_the_new_line() {
     let (mut r, _tmp) = harness_with_notes();
@@ -19792,9 +19794,9 @@ fn load_active_tab_restores_a_notes_cursor_inside_a_sublayer() {
     assert_eq!(focused_row(&r), "-i eggs", "{:?}", screen(&r));
 }
 
-/// The sha256 the `header` row of the current level is showing.
+/// The sha256 the `meta` row of the current level is showing.
 fn shown_hash(r: &mut AppRenderer) -> String {
-    focus_row(r, "header");
+    focus_row(r, "meta");
     press_right(r);
     sicompass::list::create_list_current_layer(r);
     let hash = screen(r)
@@ -21293,16 +21295,16 @@ fn the_video_store_lists_only_videos_and_enter_plays_and_pauses() {
 
 // ---------------------------------------------------------------------------
 // The word processor plugin: plain text in Insert, Ctrl+: on a selection, and
-// its header's radio groups, all through the real plugin program.
+// its meta's radio groups, all through the real plugin program.
 // ---------------------------------------------------------------------------
 
-/// A document with a header and one paragraph, `Last <b>word</b>`, in `root`.
+/// A document with a meta and one paragraph, `Last <b>word</b>`, in `root`.
 fn wordprocessor_document(root: &Path) -> std::path::PathBuf {
     use sicompass_sdk::ff::Node;
     let doc = Node::branch(
         "",
         vec![
-            wordprocessor_plugin::doc::Settings::default().to_header(),
+            wordprocessor_plugin::doc::Settings::default().to_meta(),
             Node::new("<p>Last <b>word</b></p>"),
         ],
     );
@@ -21414,10 +21416,10 @@ fn wordprocessor_ctrl_colon_formats_the_highlighted_text() {
     assert!(row.contains("Last word"), "{row}");
 }
 
-/// The header's page size is a radio group: Enter picks a choice, though Enter
+/// The meta's page size is a radio group: Enter picks a choice, though Enter
 /// does nothing on the document's own rows.
 #[test]
-fn wordprocessor_enter_picks_the_page_size_in_the_header() {
+fn wordprocessor_enter_picks_the_page_size_in_the_meta() {
     let tmp = TempDir::new().unwrap();
     let path = wordprocessor_document(tmp.path());
     let mut r = wordprocessor_app(tmp.path());
@@ -21429,7 +21431,8 @@ fn wordprocessor_enter_picks_the_page_size_in_the_header() {
         "Enter on a paragraph"
     );
 
-    cursor_to_label(&mut r, "header");
+    press(&mut r, Keycode::M);
+    cursor_to_label(&mut r, "meta");
     press_right(&mut r);
     cursor_to_label(&mut r, "page size");
     press_right(&mut r);
@@ -21529,4 +21532,112 @@ fn register_content(renderer: &mut AppRenderer, provider: Box<dyn Provider>) {
     renderer.providers.swap(last - 1, last);
     renderer.ffon.swap(last - 1, last);
     sicompass::list::create_list_current_layer(renderer);
+}
+
+// ---------------------------------------------------------------------------
+// The meta of a list (`m`), through the real plugins
+// ---------------------------------------------------------------------------
+
+/// Notes over `dir` as a first start has them: the meta of every list hidden.
+fn notes_with_the_meta_hidden(dir: &Path) -> AppRenderer {
+    let mut r = notes_app_at(dir);
+    r.meta_shown = false;
+    sicompass::list::create_list_current_layer(&mut r);
+    press_right(&mut r);
+    r
+}
+
+/// The first line of an empty list goes in the `i` row, and `m` shows the meta above it
+/// and takes it away again, from inside it too.
+#[test]
+fn notes_are_written_and_read_with_the_meta_hidden() {
+    let tmp = TempDir::new().unwrap();
+    let mut r = notes_with_the_meta_hidden(tmp.path());
+    assert!(
+        !screen(&r).iter().any(|l| l.contains("meta")),
+        "{:?}",
+        screen(&r)
+    );
+    press(&mut r, Keycode::I);
+    assert_eq!(r.coordinate, Coordinate::Insert, "{:?}", screen(&r));
+    type_text(&mut r, "Groceries:");
+    press_enter(&mut r);
+    assert_eq!(screen(&r), vec!["+i Groceries"]);
+    let saved = |f: &str| std::fs::read_to_string(tmp.path().join("notes").join(f)).ok();
+    assert_eq!(saved("0001").as_deref(), Some("Groceries"));
+    assert!(tmp.path().join("notes/.meta").is_file());
+
+    press_right(&mut r);
+    add_note(&mut r, "milk");
+    assert_eq!(screen(&r), vec!["-i milk"]);
+    press(&mut r, Keycode::M);
+    assert_eq!(screen(&r), vec!["+ meta", "-i milk"]);
+    assert_eq!(r.current_list_item().unwrap().label, "-i milk");
+    cursor_to_label(&mut r, "meta");
+    press_right(&mut r);
+    assert!(
+        screen(&r).iter().any(|l| l.contains("sha256")),
+        "{:?}",
+        screen(&r)
+    );
+    press(&mut r, Keycode::M);
+    assert_eq!(screen(&r), vec!["-i milk"]);
+    assert_eq!(r.current_list_item().unwrap().label, "-i milk");
+    // The plugin is back in the note too, so a line added lands there.
+    add_note(&mut r, "bread");
+    assert_eq!(saved("0001.d/0002").as_deref(), Some("bread"));
+}
+
+/// A note may be called "meta". Each of the two rows opens its own list.
+#[test]
+fn a_note_called_meta_is_not_the_meta() {
+    let tmp = TempDir::new().unwrap();
+    let mut r = notes_app_at(tmp.path());
+    press_right(&mut r);
+    add_note(&mut r, "meta:");
+    assert_eq!(screen(&r), vec!["+ meta", "+i meta"]);
+    focus_index(&mut r, 1);
+    press_right(&mut r);
+    add_note(&mut r, "inside");
+    let saved = tmp.path().join("notes/0001.d/0001");
+    assert_eq!(std::fs::read_to_string(saved).unwrap(), "inside");
+    press_left(&mut r);
+    focus_index(&mut r, 0);
+    press_right(&mut r);
+    assert!(screen(&r)[0].contains("sha256"), "{:?}", screen(&r));
+}
+
+/// A board's first column is made from its own "no columns yet" row, with no `i` row.
+#[test]
+fn an_empty_board_keeps_its_own_row_with_the_meta_hidden() {
+    let (mut r, _tmp) = harness_with_board();
+    press_right(&mut r);
+    assert_eq!(screen(&r).len(), 1, "{:?}", screen(&r));
+    assert!(screen(&r)[0].contains("no columns yet"), "{:?}", screen(&r));
+    press_ctrl(&mut r, Keycode::A);
+    type_text(&mut r, "To do");
+    press_enter(&mut r);
+    assert_eq!(screen(&r), vec!["+i To do"]);
+    press(&mut r, Keycode::M);
+    assert_eq!(screen(&r), vec!["+ meta", "+i To do"]);
+}
+
+/// A paragraph of a document is under the cursor after `m`, and its settings are one
+/// `m` away.
+#[test]
+fn a_document_opens_on_its_text_and_m_shows_its_settings() {
+    let tmp = TempDir::new().unwrap();
+    wordprocessor_document(tmp.path());
+    let mut r = wordprocessor_app(tmp.path());
+    assert_eq!(r.total_list.len(), 1, "{:?}", screen(&r));
+    press(&mut r, Keycode::M);
+    assert_eq!(r.total_list.len(), 2, "{:?}", screen(&r));
+    assert!(r.current_list_item().unwrap().label.contains("Last word"));
+    press_up(&mut r);
+    press_right(&mut r);
+    cursor_to_label(&mut r, "page size");
+    press_right(&mut r);
+    // Two levels inside the meta, `m` still goes back to the document.
+    press(&mut r, Keycode::M);
+    assert!(r.current_list_item().unwrap().label.contains("Last word"));
 }

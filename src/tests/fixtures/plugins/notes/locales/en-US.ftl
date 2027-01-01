@@ -6,11 +6,8 @@
 
 notes-display-name = notes
 
-# The header row at the top of every list below the top level. Localized on
-# purpose, and for one hard reason it must never be the bare word "meta": the
-# app skips `pop_path` when leaving an Obj keyed exactly "meta", which would
-# leave the provider's path one level deeper than the cursor.
-notes-header = header
+# The meta row at the top of every list, which `m` shows and hides.
+notes-meta = meta
 
 notes-visibility = visibility
 notes-visibility-private = private
@@ -33,8 +30,8 @@ notes-cmd-duplicate = duplicate
 # The settings checkbox that turns on syncing the notes through the server.
 notes-checkbox-cloud-backup = enable cloud sync
 
-notes-error-header-undeletable = the header row belongs to the list and cannot be deleted
-notes-error-header-readonly = the header row cannot be edited, change visibility from inside it
+notes-error-meta-undeletable = the meta row belongs to the list and cannot be deleted
+notes-error-meta-readonly = the meta row cannot be edited, change visibility from inside it
 notes-error-unreadable = your notes could not be read, so nothing has been saved, the files on disk are untouched
 notes-error-save = your notes could not be saved
 
@@ -55,7 +52,7 @@ notes-error-cloud-row-undeletable = the cloud sync row is not a note, turn cloud
 notes-cmd-sync-now = sync with the cloud now
 notes-sync-pulled = changes from your other computers were added
 notes-sync-conflicts = changes from your other computers were added, { $count } edited on both, the latest edit was kept
-# The header's line about the cloud: whether this list is as it was at
+# The meta's line about the cloud: whether this list is as it was at
 # the last sync.
 notes-sync-status-synced = cloud: in sync
 notes-sync-status-changed = cloud: changed since the last sync
@@ -63,4 +60,4 @@ notes-sync-status-new = cloud: not synced yet
 
 # The tutorial's paragraphs about this program, under its programs section:
 # <name>-tutorial, then <name>-tutorial-2 and so on, read until one is missing.
-notes-tutorial = Notes, from the Store: press ctrl+a to write a note, Right to open it, and ctrl+a again inside it to add a line. Notes nest as deep as you like, and every change is on the undo timeline. The first row of a note is its header, where you set whether the note is private or public.
+notes-tutorial = Notes, from the Store: press ctrl+a to write a note, Right to open it, and ctrl+a again inside it to add a line. Notes nest as deep as you like, and every change is on the undo timeline. Press m to show the meta of a list, its first row. In the meta of a note you set whether the note is private or public, and m in there goes back to the note.

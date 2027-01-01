@@ -60,7 +60,7 @@ Each message is a little-endian `u32` byte count, then the message in postcard
 carries an id and its reply names it.
 
 1. The plugin speaks first: `Hello { protocol, name }`. The app refuses a plugin
-   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.10`) and
+   whose protocol major differs from its own (`PROTOCOL_VERSION`, now `1.11`) and
    says "update it from the Store". It keeps the version the plugin named
    (`Channel::speaks`).
 2. The app calls with `Call { id, request }`. There is one `Request` per thing a
@@ -83,7 +83,9 @@ carries an id and its reply names it.
    `TakeFileJob` and `StopFileJob`, one action on many rows and files moved in
    the background, see [Visual mode](#visual-mode-many-rows-at-once) below. And
    (1.10) `TrashHere` and `FileOf`, and from the plugin `TrashList` and
-   `TrashForget`, for [trash mode](#trash-mode) below.
+   `TrashForget`, for [trash mode](#trash-mode) below. And (1.11) no message but
+   a mark, `<meta>`, on the row that is a list's meta, see
+   [The meta of a list](#the-meta-of-a-list) below.
    The plugin answers with `Reply { id, response, moved_to }`.
    `moved_to` is where the plugin is now, when the call moved it (a command, an
    edit, a shell's `cd`), so `current_path` never needs a call.
@@ -311,6 +313,29 @@ The plugin lists the trash with `desktop::trashed()` and moves and deletes with 
 it leads to files that are not in the trash. On macOS the list needs Full Disk Access
 (`NO_TRASH_ACCESS` without it), and an item's old place is known only when sicompass
 deleted it.
+
+### The meta of a list
+
+What belongs to a whole list and not to one of its rows, such as its hash, its
+sync state or a document's page size, goes in a row of its own at the top of the
+list, its **meta**. Mark the row with `tags::format_meta(label)`, which puts
+`<meta>` in front of its text. The app keeps it off the screen until the user
+presses `m`, in every program at once, and remembers that.
+
+- The row stays in the list that `fetch` answers. It is only not drawn, so the
+  indices the app counts (`SelectPath`, a dashboard's entry path) include it.
+- It is one of the first eight rows, and there is at most one in a list.
+- `push_path` gets its text without the mark, like that of any row. When another
+  row in the list reads the same, the app sends the row whole, mark included. So
+  take the exact marked row for the meta, and its bare text only when nothing of
+  the user's has that text. `fetch_subtree_parent_key` answers with the marked row.
+- `delete_item` and `sync_ffon_body_children` get the marked row. Refuse the
+  first and skip the row in the second.
+- A list that holds only its meta gets the app's `i` row below it, like an empty
+  list, unless the plugin gives it a row of its own.
+
+An app before 1.11 does not know the mark and shows it as text, so name an app that
+has it in `minAppVersion`.
 
 ### What a plugin asks the app
 
