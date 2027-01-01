@@ -48,7 +48,7 @@ sicompass-updater = { path = "lib/lib_updater" }
 # (github:friendlyflow/sicompass-ui). Not on crates.io: pinned by git, to a `rev`
 # between releases and to `tag = "vX.Y.Z"` at a release. crane vendors it from
 # Cargo.lock like any git dependency, so there is no hash to maintain.
-sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", rev = "a8ec3982cd39b767ce5b35cb1a297d88a4bce0ee" }
+sicompass-ui = { git = "https://github.com/friendlyflow/sicompass-ui", rev = "a75ebe2db462a514585ce3f4e9a6e2f718edbda4" }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }

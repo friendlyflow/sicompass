@@ -65,10 +65,11 @@ and deleting by its own settings, and the app says neither. The app still says a
 and an indent. VoiceOver is not: it says nothing of the caret in a text field of ours, so
 on macOS the field stays the row and the app says the keys and the moves.
 
-A typed key is always heard, and once. Where the screen reader's settings leave it out
-(key echo off), the app says it, see `typing_echo` in sicompass-ui. It asks Orca on the
-session bus and reads NVDA's `nvda.ini`. VoiceOver does not echo keys typed in it, so
-there the app says every character.
+A typed key is heard once. Where the screen reader's settings leave it out (key echo
+off), the app says it, see `typing_echo` in sicompass-ui. It asks Orca on the session bus
+and reads NVDA's `nvda.ini`. VoiceOver does not echo keys typed in it, so there the app
+says every character. NVDA with "speak typed characters" off is the exception: the user
+asked for silence, so the app says no typed key either (`TypingEcho::quiet`).
 
 A `<password>` keeps its `*`, and its text is never handed to the screen reader. This
 is `AppRenderer::screen_reader_reads_field` and `accesskit_sdl::push_field` in
