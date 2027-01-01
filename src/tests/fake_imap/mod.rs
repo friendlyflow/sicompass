@@ -168,7 +168,13 @@ fn serve(stream: TcpStream, state: &Mutex<State>, stop: &AtomicBool) {
         let Some(line) = read_line(&mut r) else {
             return;
         };
-        state.lock().unwrap().log.push(line.clone());
+        // Counted under the same lock as the line is logged, so mail a test delivers once
+        // it has seen `IDLE` is always new to the client.
+        let told = {
+            let mut st = state.lock().unwrap();
+            st.log.push(line.clone());
+            st.inbox.len()
+        };
         let (tag, rest) = line.split_once(' ').unwrap_or((&line, ""));
         let upper = rest.to_uppercase();
         let words: Vec<&str> = rest.split_whitespace().collect();
@@ -244,7 +250,7 @@ fn serve(stream: TcpStream, state: &Mutex<State>, stop: &AtomicBool) {
         } else if upper.starts_with("UID EXPUNGE") || upper.starts_with("EXPUNGE") {
             send(&mut w, &format!("{tag} OK EXPUNGE completed\r\n"));
         } else if upper.starts_with("IDLE") {
-            if !idle(&mut w, &mut r, state, stop, tag) {
+            if !idle(&mut w, &mut r, state, stop, tag, told) {
                 return;
             }
         } else if upper.starts_with("LOGOUT") {
@@ -259,16 +265,17 @@ fn serve(stream: TcpStream, state: &Mutex<State>, stop: &AtomicBool) {
     }
 }
 
-/// Idle until the client says DONE, announcing new mail as it arrives.
+/// Idle until the client says DONE, announcing new mail as it arrives. `told` is how
+/// many messages there were when the client asked.
 fn idle(
     w: &mut TcpStream,
     r: &mut BufReader<TcpStream>,
     state: &Mutex<State>,
     stop: &AtomicBool,
     tag: &str,
+    mut told: usize,
 ) -> bool {
     let _ = w.write_all(b"+ idling\r\n");
-    let mut told = state.lock().unwrap().inbox.len();
     let _ = r
         .get_ref()
         .set_read_timeout(Some(Duration::from_millis(50)));

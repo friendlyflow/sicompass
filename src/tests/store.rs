@@ -61,9 +61,13 @@ fn sandbox_config(dir: &Path) {
         {
             std::env::set_var("XDG_CONFIG_HOME", dir.join("config"));
             std::env::set_var("XDG_DATA_HOME", dir.join("data"));
+            std::env::set_var("XDG_CACHE_HOME", dir.join("cache"));
         }
         #[cfg(target_os = "windows")]
-        std::env::set_var("APPDATA", dir);
+        {
+            std::env::set_var("APPDATA", dir);
+            std::env::set_var("LOCALAPPDATA", dir.join("cache"));
+        }
         #[cfg(target_os = "macos")]
         std::env::set_var("HOME", dir);
     }

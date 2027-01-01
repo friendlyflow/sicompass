@@ -59,13 +59,45 @@ pub(crate) fn _reset_user_plugin_cache(plugins: Vec<DiscoveredPlugin>) {
     *cache.lock().unwrap() = plugins;
 }
 
+/// A program for a tab's program list.
+enum Loaded {
+    /// One with its rows at hand, which the list gets with it.
+    Running(Box<dyn Provider>),
+    /// A plugin that is not started until the user opens it
+    /// (`ProcessProvider::open_asleep`). Its row is empty, and whatever goes into it
+    /// fetches what is inside (`handlers::navigate_right_raw`,
+    /// `AppRenderer::rebuild_and_clamp`, Ctrl+F).
+    Asleep(Box<dyn Provider>),
+}
+
+impl Loaded {
+    #[cfg(test)]
+    fn name(&self) -> &str {
+        match self {
+            Loaded::Running(p) | Loaded::Asleep(p) => p.name(),
+        }
+    }
+
+    /// The program and its row in the list. What its first fetch had to say goes to
+    /// `err_sink`.
+    fn into_row(self, err_sink: &mut String) -> (Box<dyn Provider>, FfonElement) {
+        match self {
+            Loaded::Running(p) => init_provider_root(p, err_sink),
+            Loaded::Asleep(p) => {
+                let row = FfonElement::new_obj(p.display_name());
+                (p, row)
+            }
+        }
+    }
+}
+
 /// Re-instantiate a fresh provider instance by name, mirroring `enable_provider`'s
 /// resolution order: built-ins first, then the user-plugin cache. Returns `None`
 /// only when the name matches neither — the caller substitutes a placeholder so
 /// per-tab provider indices stay aligned.
-fn reinstantiate_provider(name: &str) -> Option<Box<dyn Provider>> {
+fn reinstantiate_provider(name: &str) -> Option<Loaded> {
     if let Some(p) = instantiate_builtin(name) {
-        return Some(p);
+        return Some(Loaded::Running(p));
     }
     let cached: Option<DiscoveredPlugin> = {
         let guard = user_plugin_cache().lock().unwrap();
@@ -346,17 +378,17 @@ pub fn build_content_set_from_names(
     let mut fresh_p: Vec<Box<dyn Provider>> = Vec::with_capacity(names.len());
     let mut fresh_f: Vec<FfonElement> = Vec::with_capacity(names.len());
     for name in names {
-        let provider = reinstantiate_provider(name).unwrap_or_else(|| {
+        let loaded = reinstantiate_provider(name).unwrap_or_else(|| {
             eprintln!(
                 "sicompass: cannot re-instantiate provider '{name}' for new tab — using placeholder"
             );
-            Box::new(sicompass_sdk::provider::GenericProvider::new(
+            Loaded::Running(Box::new(sicompass_sdk::provider::GenericProvider::new(
                 name.clone(),
                 name.clone(),
                 |_| Vec::new(),
-            ))
+            )))
         });
-        let (provider, root) = init_provider_root(provider, &mut renderer.error_message);
+        let (provider, root) = loaded.into_row(&mut renderer.error_message);
         fresh_p.push(provider);
         fresh_f.push(root);
     }
@@ -1033,7 +1065,7 @@ fn instantiate_builtin(name: &str) -> Option<Box<dyn Provider>> {
 /// plugin may already be on disk from an update, but if it declares it needs a
 /// newer app than this one, loading it would risk a protocol it cannot speak.
 /// Logging makes the skip visible.
-fn instantiate_user_plugin(plugin: &DiscoveredPlugin) -> Option<Box<dyn Provider>> {
+fn instantiate_user_plugin(plugin: &DiscoveredPlugin) -> Option<Loaded> {
     instantiate_user_plugin_approved(plugin, &crate::plugin_manifest::read_approvals())
 }
 
@@ -1041,7 +1073,7 @@ fn instantiate_user_plugin(plugin: &DiscoveredPlugin) -> Option<Box<dyn Provider
 fn instantiate_user_plugin_approved(
     plugin: &DiscoveredPlugin,
     approvals: &std::collections::HashMap<String, String>,
-) -> Option<Box<dyn Provider>> {
+) -> Option<Loaded> {
     let m = &plugin.manifest;
 
     if needs_newer_app(m) {
@@ -1071,7 +1103,7 @@ fn instantiate_user_plugin_approved(
                     return None;
                 }
             };
-            match crate::plugin_host::ProcessProvider::open(crate::plugin_host::Spec {
+            match crate::plugin_host::ProcessProvider::open_asleep(crate::plugin_host::Spec {
                 entry_path: &plugin.entry_path,
                 plugin_name: &m.name,
                 // Settings are injected under the display name, so that is the
@@ -1082,7 +1114,7 @@ fn instantiate_user_plugin_approved(
                 grants,
                 env: Vec::new(),
             }) {
-                Ok(p) => Some(Box::new(p) as Box<dyn Provider>),
+                Ok(p) => Some(Loaded::Asleep(Box::new(p))),
                 // This error says *why*: a program that would not start, a
                 // protocol it does not speak, a panic during `init`.
                 Err(e) => {
@@ -1091,7 +1123,7 @@ fn instantiate_user_plugin_approved(
                 }
             }
         }
-        PluginType::Factory => instantiate_builtin(&m.name),
+        PluginType::Factory => instantiate_builtin(&m.name).map(Loaded::Running),
     }
 }
 
@@ -1176,7 +1208,9 @@ fn load_user_plugins(renderer: &mut AppRenderer, mut settings: Option<&mut dyn P
             );
             continue;
         };
-        register_provider(renderer, p);
+        let (p, row) = p.into_row(&mut renderer.error_message);
+        renderer.ffon.push(row);
+        renderer.providers.push(p);
 
         if let Some(s) = settings.as_deref_mut() {
             inject_plugin_settings(s, m);
@@ -2025,7 +2059,13 @@ fn insert_provider_alphabetically(
     extra_settings: ExtraSettings,
     manifest_version: Option<String>,
 ) {
-    insert_provider_in_section(renderer, provider, extra_settings, manifest_version, None);
+    insert_provider_in_section(
+        renderer,
+        Loaded::Running(provider),
+        extra_settings,
+        manifest_version,
+        None,
+    );
 }
 
 /// [`insert_provider_alphabetically`], with the settings section named by the
@@ -2034,19 +2074,13 @@ fn insert_provider_alphabetically(
 /// guest reports for itself may differ.
 fn insert_provider_in_section(
     renderer: &mut AppRenderer,
-    mut provider: Box<dyn Provider>,
+    loaded: Loaded,
     extra_settings: ExtraSettings,
     manifest_version: Option<String>,
     section: Option<String>,
 ) {
-    provider.init();
-    let children = provider.fetch();
-    let display_name = provider.display_name().to_owned();
-
-    let mut root = FfonElement::new_obj(&display_name);
-    for child in children {
-        root.as_obj_mut().unwrap().push(child);
-    }
+    let (provider, root) = loaded.into_row(&mut renderer.error_message);
+    let display_name = provider.display_name();
 
     // Find insertion index: anywhere before settings (last).
     let settings_idx = renderer.providers.len().saturating_sub(1);
@@ -2166,10 +2200,10 @@ fn propagate_enable_to_parked_tabs(renderer: &mut AppRenderer, name: &str) {
         {
             continue;
         }
-        let Some(provider) = reinstantiate_provider(name) else {
+        let Some(loaded) = reinstantiate_provider(name) else {
             continue;
         };
-        let (provider, root) = init_provider_root(provider, &mut renderer.error_message);
+        let (provider, root) = loaded.into_row(&mut renderer.error_message);
         let new_name_lower = provider.name().to_ascii_lowercase();
 
         let tab = &mut renderer.tabs[i];

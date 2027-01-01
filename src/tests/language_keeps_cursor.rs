@@ -51,7 +51,10 @@ fn into_language_group(r: &mut AppRenderer) {
 fn picking_a_language_keeps_the_cursor_in_the_language_group() {
     let config = tempfile::tempdir().unwrap();
     // SAFETY: this binary's only test, run before anything reads the variable.
-    unsafe { std::env::set_var("XDG_CONFIG_HOME", config.path()) };
+    unsafe {
+        std::env::set_var("XDG_CONFIG_HOME", config.path());
+        std::env::set_var("XDG_CACHE_HOME", config.path().join("cache"));
+    };
     sicompass_builtins::register_all();
 
     let mut r = AppRenderer::new();

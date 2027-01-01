@@ -44,7 +44,10 @@ fn texts(e: &FfonElement, out: &mut Vec<String>) {
 fn sicompass_follows_the_shared_object_and_has_no_rows_for_it() {
     let config = tempfile::tempdir().unwrap();
     // SAFETY: this binary's only test, run before anything reads the variable.
-    unsafe { std::env::set_var("XDG_CONFIG_HOME", config.path()) };
+    unsafe {
+        std::env::set_var("XDG_CONFIG_HOME", config.path());
+        std::env::set_var("XDG_CACHE_HOME", config.path().join("cache"));
+    };
     sicompass_builtins::register_all();
 
     let path = config.path().join("accessibility.json");

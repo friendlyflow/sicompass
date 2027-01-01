@@ -195,11 +195,15 @@ never merges: it refuses an upload whose `base` is no longer what it holds
 
 ## Architecture: plugins
 
-A plugin is a program of its own: the app starts it (one process per tab) and
-talks to it over its stdin and stdout (`sicompass_sdk::plugin_ipc`). The host
-is `src/plugin_host/`. Follow
+A plugin is a program of its own: the app starts it (one process per tab it is
+opened in) and talks to it over its stdin and stdout
+(`sicompass_sdk::plugin_ipc`). The host is `src/plugin_host/`. Follow
 [docs/process-plugins.md](docs/process-plugins.md). Easy to get wrong:
 
+- **It is asleep until the user goes into it.** The list of programs shows it
+  from a snapshot of an earlier start, and its row is empty. A new call in
+  `ProcessProvider` has to say whether it starts the plugin or answers without
+  it. One the app makes of every program, or every frame, must not start it.
 - **It runs with the user's rights.** `plugin.json` permissions are what it
   declares, shown in the Store and approved by the user (the fingerprint is
   prefixed `process;`), never limits the app enforces. Do not describe them as

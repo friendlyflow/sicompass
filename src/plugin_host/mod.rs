@@ -9,6 +9,7 @@
 //! | The desktop it asks for | [`desktop`] |
 //! | Its own files, as `asset:` URIs | [`assets`] |
 //! | The `Provider` it wears | [`provider`] |
+//! | What is known of it before it starts | `snapshot` |
 //!
 //! A plugin runs with the user's rights: its `plugin.json` permissions say what
 //! it means to do, and the user approves that before it runs, but nothing here
@@ -21,6 +22,7 @@ pub mod channel;
 pub mod desktop;
 pub mod provider;
 pub mod services;
+mod snapshot;
 
 pub use assets::{ASSET_SUBDIR, confine_in, read_confined_asset, register_plugin_assets};
 pub use provider::{ProcessProvider, Spec};

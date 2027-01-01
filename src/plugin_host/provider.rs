@@ -6,6 +6,15 @@
 //! trait methods ask, and the answer is cached; values that never change come
 //! from one `describe` call.
 //!
+//! ## Asleep
+//!
+//! Every tab has every plugin in its program list, and most are never opened there. So
+//! the app makes them with [`ProcessProvider::open_asleep`], which starts nothing: what
+//! the list shows comes from a [`snapshot`](super::snapshot) of an earlier start. The
+//! first call that needs the plugin starts it ([`ProcessProvider::wake`]), and it runs
+//! until the tab is closed. A call that only asks or tells something a plugin that was
+//! never opened has no part in (`tick`, a changed setting) is answered without it.
+//!
 //! ## Failure
 //!
 //! A plugin can crash, hang or answer nonsense. None of that may take the app
@@ -15,7 +24,7 @@
 //! later call answers like an inert provider. A broken plugin is visible as a
 //! broken plugin, never as a broken app.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -34,6 +43,7 @@ use sicompass_sdk::{
 
 use super::channel::{Answer, CallError, Channel, Reply};
 use super::services::{Renders, Services};
+use super::snapshot::{self, Snapshot, Stamp};
 
 /// What a call mutates, behind a `RefCell` because five `Provider` methods
 /// that reach the plugin take `&self`. The plugin answers one call at a time
@@ -45,9 +55,32 @@ struct State {
     poisoned: bool,
     /// Where the last reply said the plugin moved to, until it is taken.
     moved_to: Option<String>,
+    /// Why the plugin did not start, said again each time the user goes into it.
+    did_not_start: Option<String>,
+    /// What the plugin said of itself when it was started, until it is taken.
+    started: Option<Started>,
+}
+
+/// A plugin that was just started.
+struct Started {
+    snapshot: Snapshot,
+    /// The language it was started in.
+    locale: String,
+}
+
+/// What it takes to start the plugin.
+struct Start {
+    exe: PathBuf,
+    plugin_dir: PathBuf,
+    settings_section: String,
+    grants: super::Grants,
+    env: Vec<(std::ffi::OsString, std::ffi::OsString)>,
+    /// Keep what it says of itself for the next time ([`snapshot`]).
+    keeps_snapshot: bool,
 }
 
 /// Where a plugin process lives and what it is granted.
+#[derive(Clone)]
 pub struct Spec<'a> {
     /// The executable: `entry` from `plugin.json` resolved against
     /// `plugin_dir`, without the platform's `.exe`.
@@ -69,26 +102,23 @@ pub struct Spec<'a> {
 /// A plugin process driven through the `Provider` trait.
 pub struct ProcessProvider {
     markup: bool,
-    channel: Channel,
+    start: Start,
+    /// The process, from the moment it is started.
+    channel: OnceCell<Channel>,
     state: RefCell<State>,
     /// The manifest name, which names the plugin in messages and assets.
     plugin_name: String,
-    descriptor: Descriptor,
+    /// What it said of itself right after it started, this time or an earlier one.
+    snapshot: Snapshot,
     /// Mirror of the plugin's path, kept by the navigation replies and
     /// `moved_to`, so `current_path` needs no call.
     current_path: String,
     /// The last poll. The `take_*` methods drain it.
     polled: PollResult,
-    /// The checked image of a `DashboardKind::Image` plugin.
-    dashboard_image: Option<String>,
-    setting_keys: Vec<String>,
     renders_pages: bool,
     renders: Arc<Renders>,
     /// The app's language when the plugin last heard of it.
     locale: String,
-    /// The plugin's answer to `AllowsScrollPrefetch`, asked once after
-    /// `describe`.
-    scroll_prefetch: bool,
     /// Its canvas's frames, which are not waited for.
     canvas: CanvasPipe,
 }
@@ -170,6 +200,43 @@ pub fn executable(entry_path: &Path) -> PathBuf {
 impl ProcessProvider {
     /// Start a plugin process and initialise it.
     pub fn open(spec: Spec<'_>) -> Result<Self, String> {
+        Self::open_awake(spec, false)
+    }
+
+    fn open_awake(spec: Spec<'_>, keeps_snapshot: bool) -> Result<Self, String> {
+        let name = spec.plugin_name.to_owned();
+        let mut me = Self::new(spec, unknown_snapshot(&name), keeps_snapshot);
+        me.wake()?;
+        me.take_news();
+        me.offer_rendering();
+        Ok(me)
+    }
+
+    /// The plugin for a tab's program list, started when it is first needed.
+    ///
+    /// One that was not seen before (just installed or updated, or in another language)
+    /// is started once to ask what the list shows, and let go of. An error means it does
+    /// not start.
+    pub fn open_asleep(spec: Spec<'_>) -> Result<Self, String> {
+        let known = Stamp::of(&executable(spec.entry_path), spec.plugin_dir)
+            .and_then(|stamp| snapshot::load(spec.plugin_name, &stamp));
+        // Held until the sleeping one is there, so that one that renders pages is never
+        // gone in between, which would drop the links waiting for it.
+        let asked = match &known {
+            Some(_) => None,
+            None => Some(Self::open_awake(spec.clone(), true)?),
+        };
+        let snapshot = match (&asked, known) {
+            (Some(p), _) => p.snapshot.clone(),
+            (None, Some(known)) => known,
+            (None, None) => unreachable!("one of the two was just made"),
+        };
+        let mut me = Self::new(spec, snapshot, true);
+        me.offer_rendering();
+        Ok(me)
+    }
+
+    fn new(spec: Spec<'_>, snapshot: Snapshot, keeps_snapshot: bool) -> Self {
         let Spec {
             entry_path,
             plugin_name,
@@ -185,6 +252,64 @@ impl ProcessProvider {
             tracing::warn!(target: "plugin", plugin = %plugin_name, "{refusal}");
             eprintln!("plugin '{plugin_name}': {refusal}");
         }
+        // `asset:<plugin-name>/<file>` resolves to this plugin's `assets/`,
+        // before its dashboard image is checked against it.
+        super::register_plugin_assets(plugin_name, plugin_dir);
+
+        ProcessProvider {
+            markup,
+            start: Start {
+                exe: executable(entry_path),
+                plugin_dir: plugin_dir.to_path_buf(),
+                settings_section: settings_section.to_owned(),
+                grants,
+                env,
+                keeps_snapshot,
+            },
+            channel: OnceCell::new(),
+            state: RefCell::new(State {
+                pending_error: None,
+                poisoned: false,
+                moved_to: None,
+                did_not_start: None,
+                started: None,
+            }),
+            plugin_name: plugin_name.to_owned(),
+            current_path: snapshot.start_path.clone(),
+            snapshot,
+            polled: PollResult::default(),
+            renders_pages: false,
+            renders: Arc::new(Renders::default()),
+            locale: sicompass_sdk::localize::current_locale(),
+            canvas: CanvasPipe::default(),
+        }
+    }
+
+    /// Links to web pages may be handed to it from now on, asleep or not.
+    fn offer_rendering(&mut self) {
+        if self.start.grants.renders_pages && !self.renders_pages {
+            self.renders_pages = true;
+            sicompass_sdk::url_fetcher::set_renderer_available(true);
+        }
+    }
+
+    /// Whether the plugin has not been started yet. One that failed is not asleep: it is
+    /// not started again.
+    pub fn is_asleep(&self) -> bool {
+        self.channel.get().is_none() && !self.is_poisoned()
+    }
+
+    /// Start the plugin and initialise it. Takes `&self` because calls that do can be
+    /// the first; what it learns waits in `State::started` for the next `&mut` one.
+    fn wake(&self) -> Result<(), String> {
+        let Start {
+            exe,
+            plugin_dir,
+            settings_section,
+            grants,
+            env,
+            keeps_snapshot,
+        } = &self.start;
 
         let storage_dir = match &grants.storage_dir {
             Some(dir) => {
@@ -194,51 +319,34 @@ impl ProcessProvider {
             }
             None => None,
         };
+        // Before the start, so an update in the meantime makes it out of date.
+        let stamp = keeps_snapshot.then(|| Stamp::of(exe, plugin_dir)).flatten();
+        let locale = sicompass_sdk::localize::current_locale();
 
-        let renders = Arc::new(Renders::default());
         let closed = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let services = Arc::new(Services {
-            plugin_name: plugin_name.to_owned(),
-            settings_section: settings_section.to_owned(),
+            plugin_name: self.plugin_name.clone(),
+            settings_section: settings_section.clone(),
             setting_defaults: grants.setting_defaults.clone(),
             setting_keys: grants.settings.clone(),
             service_tier: grants.service_tier.clone(),
-            renders: renders.clone(),
+            renders: self.renders.clone(),
             closed: closed.clone(),
         });
         let answer: Answer = {
             let services = services.clone();
             Arc::new(move |request| services.answer(request))
         };
-        let exe = executable(entry_path);
         // The channel sets `closed` when the plugin is gone, which also ends a
         // sign-in it is waiting on.
-        let channel = Channel::spawn(&exe, plugin_dir, plugin_name, &env, answer, closed)
+        let channel = Channel::spawn(exe, plugin_dir, &self.plugin_name, env, answer, closed)
             .map_err(|e| format!("{}: {e}", exe.display()))?;
-
-        let mut me = ProcessProvider {
-            markup,
-            channel,
-            state: RefCell::new(State {
-                pending_error: None,
-                poisoned: false,
-                moved_to: None,
-            }),
-            plugin_name: plugin_name.to_owned(),
-            descriptor: default_descriptor(plugin_name),
-            current_path: "/".to_owned(),
-            polled: PollResult::default(),
-            dashboard_image: None,
-            setting_keys: grants.settings.clone(),
-            renders_pages: false,
-            renders,
-            locale: sicompass_sdk::localize::current_locale(),
-            scroll_prefetch: false,
-            canvas: CanvasPipe::default(),
-        };
+        if self.channel.set(channel).is_err() {
+            return Ok(());
+        }
 
         // `init` before `describe`, so a plugin can compute its display name.
-        expect_unit(me.call(
+        expect_unit(self.call(
             "init",
             Request::Init(InitInfo {
                 plugin_dir: plugin_dir.to_string_lossy().into_owned(),
@@ -246,30 +354,69 @@ impl ProcessProvider {
                 settings: services.settings(),
             }),
         ))?;
-        let descriptor = match me.call("describe", Request::Describe)? {
+        let descriptor = match self.call("describe", Request::Describe)? {
             Response::Descriptor(d) => d,
-            other => return Err(me.wrong_answer("describe", &other)),
+            other => return Err(self.wrong_answer("describe", &other)),
         };
-
-        // `asset:<plugin-name>/<file>` resolves to this plugin's `assets/`,
-        // before the dashboard image below is checked against it.
-        super::register_plugin_assets(plugin_name, plugin_dir);
         let dashboard_image = if descriptor.dashboard_kind == ipc::DashboardKind::Image {
-            me.resolve_dashboard_image(plugin_dir)
+            self.resolve_dashboard_image(plugin_dir)
         } else {
             None
         };
-        me.descriptor = descriptor;
-        me.dashboard_image = dashboard_image;
-        me.scroll_prefetch = me.ask_scroll_prefetch();
-        // Where `init` put it: the path the app records before the first poll
-        // has to be the real one, or undoing the first navigation goes to `/`.
-        me.take_moved_to();
-        if grants.renders_pages {
-            me.renders_pages = true;
-            sicompass_sdk::url_fetcher::set_renderer_available(true);
+        let scroll_prefetch = self.ask_scroll_prefetch();
+        // Only for the snapshot: a plugin that runs is asked when they are needed.
+        let commands = if *keeps_snapshot {
+            self.ask_commands()
+        } else {
+            Vec::new()
+        };
+        let snapshot = Snapshot {
+            descriptor,
+            scroll_prefetch,
+            dashboard_image,
+            // Where `init` put it: the path the app records before the first poll
+            // has to be the real one, or undoing the first navigation goes to `/`.
+            start_path: self
+                .state
+                .borrow()
+                .moved_to
+                .clone()
+                .unwrap_or_else(|| "/".to_owned()),
+            commands,
+        };
+        if let Some(stamp) = stamp
+            && !self.is_poisoned()
+        {
+            snapshot::save(&self.plugin_name, stamp, snapshot.clone());
         }
-        Ok(me)
+        if let Ok(mut s) = self.state.try_borrow_mut() {
+            s.moved_to
+                .get_or_insert_with(|| snapshot.start_path.clone());
+            s.started = Some(Started { snapshot, locale });
+        }
+        Ok(())
+    }
+
+    /// The plugin's channel, after starting it when it was asleep. `None` when its
+    /// program does not start. Why it did not start is said once.
+    fn running(&self) -> Option<&Channel> {
+        if self.is_asleep()
+            && let Err(e) = self.wake()
+            && !self.is_poisoned()
+        {
+            let why = format!("plugin `{}` could not be started: {e}", self.plugin_name);
+            if let Ok(mut s) = self.state.try_borrow_mut() {
+                s.did_not_start = Some(why.clone());
+            }
+            self.poison(why);
+        }
+        self.channel.get()
+    }
+
+    /// Whether the plugin understands what protocol `since` added, which only a running
+    /// one can tell.
+    fn speaks(&self, since: &str) -> bool {
+        self.running().is_some_and(|c| c.speaks(since))
     }
 
     /// One call, with failures turned into a poisoned provider and an error
@@ -289,7 +436,17 @@ impl ProcessProvider {
                 ));
             }
         }
-        let result = outside_async(|| self.channel.call(request));
+        let woken = self.is_asleep();
+        let channel = match self.running() {
+            Some(channel) if !(woken && self.is_poisoned()) => channel,
+            _ => {
+                return Err(format!(
+                    "plugin `{}` could not be started",
+                    self.plugin_name
+                ));
+            }
+        };
+        let result = outside_async(|| channel.call(request));
         let failure = match result {
             Ok((Response::Failed(msg), _)) => {
                 format!(
@@ -334,7 +491,9 @@ impl ProcessProvider {
                 s.pending_error = Some(msg);
             }
         }
-        self.channel.kill();
+        if let Some(channel) = self.channel.get() {
+            channel.kill();
+        }
     }
 
     /// An answer of the wrong shape: a broken plugin, poisoned like a crash.
@@ -363,19 +522,28 @@ impl ProcessProvider {
     }
 
     /// How long one call may take before the plugin is stopped. There is no
-    /// limit unless one is set here (the tests set one).
+    /// limit unless one is set here (the tests set one), on a plugin that runs.
     pub fn set_call_deadline(&self, deadline: Option<std::time::Duration>) {
-        self.channel.set_deadline(deadline);
+        if let Some(channel) = self.channel.get() {
+            channel.set_deadline(deadline);
+        }
     }
 
-    /// The plugin process's own id (not the program it runs for the user).
+    /// The plugin process's own id (not the program it runs for the user), 0 while
+    /// it is asleep.
     pub fn plugin_pid(&self) -> u32 {
-        self.channel.pid()
+        self.channel.get().map_or(0, Channel::pid)
     }
 
-    /// Take where the plugin said it moved to.
-    fn take_moved_to(&mut self) {
-        let moved = self.state.get_mut().moved_to.take();
+    /// Take what the plugin said of itself if it was just started, and where it said it
+    /// moved to.
+    fn take_news(&mut self) {
+        let state = self.state.get_mut();
+        if let Some(started) = state.started.take() {
+            self.snapshot = started.snapshot;
+            self.locale = started.locale;
+        }
+        let moved = state.moved_to.take();
         if let Some(path) = moved {
             self.current_path = path;
         }
@@ -385,7 +553,7 @@ impl ProcessProvider {
     /// applied straight away.
     fn req(&mut self, what: &str, request: Request) -> Result<Response, String> {
         let r = self.call(what, request);
-        self.take_moved_to();
+        self.take_news();
         r
     }
 
@@ -394,13 +562,24 @@ impl ProcessProvider {
     /// `false` for a plugin older than 1.2, unlike the trait's `true`: such a
     /// plugin could not have said no, and the one that must (email, whose
     /// fetch marks a message read) is among them until it is rebuilt.
-    fn ask_scroll_prefetch(&mut self) -> bool {
-        self.channel.speaks("1.2")
-            && self.req_bool("allows-scroll-prefetch", Request::AllowsScrollPrefetch)
+    fn ask_scroll_prefetch(&self) -> bool {
+        self.speaks("1.2")
+            && self.call_bool("allows-scroll-prefetch", Request::AllowsScrollPrefetch)
     }
 
-    fn req_bool(&mut self, what: &str, request: Request) -> bool {
-        match self.req(what, request) {
+    fn ask_commands(&self) -> Vec<String> {
+        match self.call("commands", Request::Commands) {
+            Ok(Response::Strings(c)) => c,
+            Ok(other) => {
+                self.wrong_answer("commands", &other);
+                Vec::new()
+            }
+            Err(_) => Vec::new(),
+        }
+    }
+
+    fn call_bool(&self, what: &str, request: Request) -> bool {
+        match self.call(what, request) {
             Ok(Response::Bool(b)) => b,
             Ok(other) => {
                 self.wrong_answer(what, &other);
@@ -408,6 +587,12 @@ impl ProcessProvider {
             }
             Err(_) => false,
         }
+    }
+
+    fn req_bool(&mut self, what: &str, request: Request) -> bool {
+        let b = self.call_bool(what, request);
+        self.take_news();
+        b
     }
 
     /// A change to the user's things (create, rename, delete, paste). On a
@@ -563,7 +748,10 @@ impl ProcessProvider {
         let Some((id, _)) = self.canvas.outstanding else {
             return true;
         };
-        match outside_async(|| self.channel.take_reply(id, wait)) {
+        let Some(channel) = self.channel.get() else {
+            return true;
+        };
+        match outside_async(|| channel.take_reply(id, wait)) {
             Ok(None) => return false,
             Ok(Some(_)) => {}
             Err(e) => {
@@ -579,7 +767,7 @@ impl ProcessProvider {
     fn canvas_reply(&mut self, (response, moved_to): Reply) -> Option<CanvasFrame> {
         if moved_to.is_some() {
             self.state.get_mut().moved_to = moved_to;
-            self.take_moved_to();
+            self.take_news();
         }
         match response {
             Response::CanvasFrame(frame) => Some(frame),
@@ -667,11 +855,17 @@ fn outside_async<T>(f: impl FnOnce() -> T) -> T {
 }
 
 /// Values used before `describe` has run, and after a failure.
-fn default_descriptor(name: &str) -> Descriptor {
-    Descriptor {
-        name: name.to_owned(),
-        display_name: name.to_owned(),
-        ..Default::default()
+fn unknown_snapshot(name: &str) -> Snapshot {
+    Snapshot {
+        descriptor: Descriptor {
+            name: name.to_owned(),
+            display_name: name.to_owned(),
+            ..Default::default()
+        },
+        scroll_prefetch: false,
+        dashboard_image: None,
+        start_path: "/".to_owned(),
+        commands: Vec::new(),
     }
 }
 
@@ -795,21 +989,26 @@ fn to_ipc_op(entry: &TimelineEntry) -> Option<ipc::ProviderOp> {
 #[async_trait::async_trait]
 impl Provider for ProcessProvider {
     fn name(&self) -> &str {
-        &self.descriptor.name
+        &self.snapshot.descriptor.name
     }
 
     fn display_name(&self) -> String {
-        self.descriptor.display_name.clone()
+        self.snapshot.descriptor.display_name.clone()
     }
 
     fn version(&self) -> Option<&str> {
-        self.descriptor.version.as_deref()
+        self.snapshot.descriptor.version.as_deref()
     }
 
     // ---- Data source -------------------------------------------------------
 
     fn fetch(&mut self) -> Vec<FfonElement> {
-        self.call_ffon("fetch", Request::Fetch)
+        let rows = self.call_ffon("fetch", Request::Fetch);
+        let state = self.state.get_mut();
+        if state.did_not_start.is_some() {
+            state.pending_error.clone_from(&state.did_not_start);
+        }
+        rows
     }
 
     fn fetch_subtree_children(&mut self) -> Option<Vec<FfonElement>> {
@@ -849,6 +1048,9 @@ impl Provider for ProcessProvider {
     }
 
     fn cleanup(&mut self) {
+        if self.is_asleep() {
+            return;
+        }
         self.req_unit("cleanup", Request::Cleanup);
     }
 
@@ -857,6 +1059,13 @@ impl Provider for ProcessProvider {
     fn tick(&mut self) -> bool {
         if self.is_poisoned() {
             return false;
+        }
+        // Nothing goes on in it, but a link somewhere else may want a page rendered.
+        if self.is_asleep() {
+            if self.renders_pages {
+                self.hand_out_render_requests();
+            }
+            return !self.is_asleep();
         }
         // A poll would wait behind the frame being drawn: the canvas asks for
         // the next frame anyway, and the poll comes once it has.
@@ -879,7 +1088,7 @@ impl Provider for ProcessProvider {
     }
 
     fn supports_structural_edit(&self) -> bool {
-        self.descriptor.supports_structural_edit && self.polled.structural_edit_here
+        self.snapshot.descriptor.supports_structural_edit && self.polled.structural_edit_here
     }
 
     fn clear_needs_refresh(&mut self) {
@@ -909,7 +1118,7 @@ impl Provider for ProcessProvider {
     }
 
     fn dashboard_uses_app_undo(&self) -> bool {
-        self.descriptor.dashboard_uses_app_undo
+        self.snapshot.descriptor.dashboard_uses_app_undo
     }
 
     fn take_navigation_request(&mut self) -> Option<NavigationRequest> {
@@ -936,6 +1145,10 @@ impl Provider for ProcessProvider {
     }
 
     fn set_current_path(&mut self, path: &str) {
+        // Back to where it starts anyway.
+        if self.is_asleep() && path == self.current_path {
+            return;
+        }
         self.navigate("set-current-path", Request::SetCurrentPath(path.to_owned()));
     }
 
@@ -969,7 +1182,7 @@ impl Provider for ProcessProvider {
     /// Asked only of a plugin that speaks 1.1: an older one could not read
     /// the request, and lets the user try (and be refused on Enter) as before.
     fn cannot_add_here(&mut self) -> Option<String> {
-        if !self.channel.speaks("1.1") {
+        if !self.speaks("1.1") {
             return None;
         }
         match self.req("cannot-add-here", Request::CannotAddHere) {
@@ -982,9 +1195,9 @@ impl Provider for ProcessProvider {
         }
     }
 
-    /// The answer `open` cached.
+    /// Asked once, when it started.
     fn allows_scroll_prefetch(&self) -> bool {
-        self.scroll_prefetch
+        self.snapshot.scroll_prefetch
     }
 
     fn copy_item(
@@ -1008,14 +1221,11 @@ impl Provider for ProcessProvider {
     // ---- Commands ----------------------------------------------------------
 
     fn commands(&self) -> Vec<String> {
-        match self.call("commands", Request::Commands) {
-            Ok(Response::Strings(c)) => c,
-            Ok(other) => {
-                self.wrong_answer("commands", &other);
-                Vec::new()
-            }
-            Err(_) => Vec::new(),
+        // Asked for a program in the list too, to know which view it shows.
+        if self.is_asleep() {
+            return self.snapshot.commands.clone();
         }
+        self.ask_commands()
     }
 
     fn command_label(&self, cmd: &str) -> String {
@@ -1084,7 +1294,7 @@ impl Provider for ProcessProvider {
     /// request for a broken channel. It never lists `compose` either, so the
     /// app does not ask it.
     fn completions(&mut self) -> sicompass_sdk::provider::Completions {
-        if !self.channel.speaks("1.4") {
+        if !self.speaks("1.4") {
             return Default::default();
         }
         let items = |v: Vec<sicompass_sdk::plugin_ipc::ListItem>| {
@@ -1111,7 +1321,7 @@ impl Provider for ProcessProvider {
     /// Asked only of a plugin that speaks 1.8: an older one would take the
     /// request for a broken channel.
     fn field_actions(&mut self, field: &sicompass_sdk::input::FieldContext) -> Vec<ListItem> {
-        if !self.channel.speaks("1.8") {
+        if !self.speaks("1.8") {
             return Vec::new();
         }
         match self.req("field-actions", Request::FieldActions(field.clone())) {
@@ -1136,7 +1346,7 @@ impl Provider for ProcessProvider {
         data: &str,
         field: &sicompass_sdk::input::FieldContext,
     ) -> Option<sicompass_sdk::input::Edited> {
-        if !self.channel.speaks("1.8") {
+        if !self.speaks("1.8") {
             return None;
         }
         let request = Request::ApplyFieldAction {
@@ -1212,7 +1422,11 @@ impl Provider for ProcessProvider {
     fn on_setting_change(&mut self, key: &str, value: &str) {
         // The app broadcasts every change to every provider. A plugin hears
         // only about the settings it declared.
-        if !hears_setting(&self.setting_keys, key) {
+        if !hears_setting(&self.start.grants.settings, key) {
+            return;
+        }
+        // It reads its settings when it starts.
+        if self.is_asleep() {
             return;
         }
         let value = crate::plugin_manifest::expand_home(value);
@@ -1228,6 +1442,9 @@ impl Provider for ProcessProvider {
     // ---- Timeline undo/redo ------------------------------------------------
 
     fn take_timeline_entries(&mut self) -> Vec<TimelineEntry> {
+        if self.is_asleep() {
+            return Vec::new();
+        }
         match self.req("take-timeline-entries", Request::TakeTimelineEntries) {
             Ok(Response::Ops(ops)) => ops
                 .into_iter()
@@ -1265,6 +1482,9 @@ impl Provider for ProcessProvider {
     // ---- Extended search ---------------------------------------------------
 
     fn collect_extended_search_items(&self) -> Option<Vec<SearchResultItem>> {
+        if self.is_asleep() {
+            return None;
+        }
         match self.call(
             "collect-extended-search-items",
             Request::CollectExtendedSearchItems,
@@ -1289,12 +1509,11 @@ impl Provider for ProcessProvider {
 
     /// `false` for a plugin older than 1.3, which has no walk to start.
     fn start_extended_search(&mut self) -> bool {
-        self.channel.speaks("1.3")
-            && self.req_bool("start-extended-search", Request::StartExtendedSearch)
+        self.speaks("1.3") && self.req_bool("start-extended-search", Request::StartExtendedSearch)
     }
 
     fn take_extended_search_items(&mut self) -> ExtendedSearchProgress {
-        if !self.channel.speaks("1.3") {
+        if self.is_asleep() || !self.speaks("1.3") {
             return ExtendedSearchProgress::default();
         }
         match self.req(
@@ -1327,7 +1546,7 @@ impl Provider for ProcessProvider {
     }
 
     fn stop_extended_search(&mut self) {
-        if self.channel.speaks("1.3") {
+        if !self.is_asleep() && self.speaks("1.3") {
             let _ = self.req("stop-extended-search", Request::StopExtendedSearch);
         }
     }
@@ -1339,33 +1558,27 @@ impl Provider for ProcessProvider {
     // `delete_item` and `copy_item` as before.
 
     fn visual_here(&self) -> bool {
-        self.channel.speaks("1.9")
-            && match self.call("visual-here", Request::VisualHere) {
-                Ok(Response::Bool(b)) => b,
-                Ok(other) => {
-                    self.wrong_answer("visual-here", &other);
-                    false
-                }
-                Err(_) => false,
-            }
+        !self.is_asleep()
+            && self.speaks("1.9")
+            && self.call_bool("visual-here", Request::VisualHere)
     }
 
     fn visual_begin(&mut self) -> Result<(), String> {
-        if !self.channel.speaks("1.9") {
+        if !self.speaks("1.9") {
             return Ok(());
         }
         self.req_done("visual-begin", Request::VisualBegin)
     }
 
     fn visual_end(&mut self) -> Result<(), String> {
-        if !self.channel.speaks("1.9") {
+        if !self.speaks("1.9") {
             return Ok(());
         }
         self.req_done("visual-end", Request::VisualEnd)
     }
 
     fn paste_rows(&mut self, after: &str, rows: &[FfonElement]) -> Result<(), String> {
-        if !self.channel.speaks("1.9") {
+        if !self.speaks("1.9") {
             return Err(String::new());
         }
         let request = Request::PasteRows {
@@ -1378,7 +1591,7 @@ impl Provider for ProcessProvider {
     /// Sent in pieces, because a job to put deleted files back holds their contents
     /// and one message has a largest size.
     fn start_file_job(&mut self, job: sicompass_sdk::file_job::FileJob) -> bool {
-        if !self.channel.speaks("1.9") {
+        if !self.speaks("1.9") {
             return false;
         }
         let mut pieces = job.split().into_iter().peekable();
@@ -1393,7 +1606,7 @@ impl Provider for ProcessProvider {
 
     /// A plugin that is gone took its job with it: that one has ended.
     fn take_file_job(&mut self) -> sicompass_sdk::file_job::FileJobProgress {
-        if !self.channel.speaks("1.9") {
+        if self.is_asleep() || !self.speaks("1.9") {
             return Default::default();
         }
         match self.req("take-file-job", Request::TakeFileJob) {
@@ -1407,7 +1620,7 @@ impl Provider for ProcessProvider {
     }
 
     fn stop_file_job(&mut self) {
-        if self.channel.speaks("1.9") {
+        if !self.is_asleep() && self.speaks("1.9") {
             self.req_unit("stop-file-job", Request::StopFileJob);
         }
     }
@@ -1417,19 +1630,11 @@ impl Provider for ProcessProvider {
     // Asked only of a plugin that speaks 1.10. An older one has no trash mode.
 
     fn trash_here(&self) -> bool {
-        self.channel.speaks("1.10")
-            && match self.call("trash-here", Request::TrashHere) {
-                Ok(Response::Bool(b)) => b,
-                Ok(other) => {
-                    self.wrong_answer("trash-here", &other);
-                    false
-                }
-                Err(_) => false,
-            }
+        !self.is_asleep() && self.speaks("1.10") && self.call_bool("trash-here", Request::TrashHere)
     }
 
     fn file_of(&self, row: &str) -> Option<String> {
-        if !self.channel.speaks("1.10") {
+        if self.is_asleep() || !self.speaks("1.10") {
             return None;
         }
         match self.call("file-of", Request::FileOf(row.to_owned())) {
@@ -1445,23 +1650,23 @@ impl Provider for ProcessProvider {
     // ---- Behaviour flags ---------------------------------------------------
 
     fn supports_config_files(&self) -> bool {
-        self.descriptor.supports_config_files
+        self.snapshot.descriptor.supports_config_files
     }
 
     fn no_cache(&self) -> bool {
-        self.descriptor.no_cache
+        self.snapshot.descriptor.no_cache
     }
 
     fn path_is_filesystem(&self) -> bool {
-        self.descriptor.path_is_filesystem
+        self.snapshot.descriptor.path_is_filesystem
     }
 
     fn stable_root_key(&self) -> bool {
-        self.descriptor.stable_root_key
+        self.snapshot.descriptor.stable_root_key
     }
 
     fn has_editor_semantics(&self) -> bool {
-        self.descriptor.has_editor_semantics
+        self.snapshot.descriptor.has_editor_semantics
     }
 
     // ---- Persistent config: the app owns the file --------------------------
@@ -1491,18 +1696,18 @@ impl Provider for ProcessProvider {
     }
 
     fn dashboard_kind(&self) -> DashboardKind {
-        to_sdk_kind(self.descriptor.dashboard_kind)
+        to_sdk_kind(self.snapshot.descriptor.dashboard_kind)
     }
 
     fn manual_dashboard_entry_allowed(&self) -> bool {
-        self.descriptor.manual_dashboard_entry_allowed && self.polled.dashboard_here
+        self.snapshot.descriptor.manual_dashboard_entry_allowed && self.polled.dashboard_here
     }
 
     fn dashboard_image_path(&self) -> Option<&str> {
         if !self.polled.dashboard_here {
             return None;
         }
-        self.dashboard_image.as_deref()
+        self.snapshot.dashboard_image.as_deref()
     }
 
     fn take_dashboard_request(&mut self) -> Option<DashboardRequest> {
@@ -1512,7 +1717,7 @@ impl Provider for ProcessProvider {
     /// Asked only of a plugin that speaks 1.6. A frame still being drawn from an
     /// earlier visit is waited for first, so its answer is not taken for the spec.
     fn canvas_spec(&mut self) -> Option<CanvasSpec> {
-        if !self.channel.speaks("1.6") || self.is_poisoned() {
+        if !self.speaks("1.6") || self.is_poisoned() {
             return None;
         }
         self.settle_canvas(None);
@@ -1531,12 +1736,15 @@ impl Provider for ProcessProvider {
     /// Pipelined, see [`CanvasPipe`]: `None` while the plugin is still drawing
     /// the frame before, which the app keeps on screen.
     fn canvas_frame(&mut self, input: CanvasInput) -> Option<CanvasFrame> {
-        if self.is_poisoned() || !self.channel.speaks("1.6") {
+        if self.is_poisoned() || !self.speaks("1.6") {
             return leave_canvas();
         }
+        let Some(channel) = self.channel.get() else {
+            return leave_canvas();
+        };
         merge_canvas_input(&mut self.canvas.buffered, input);
         if let Some((id, _)) = self.canvas.outstanding {
-            let reply = match outside_async(|| self.channel.take_reply(id, Some(Duration::ZERO))) {
+            let reply = match outside_async(|| channel.take_reply(id, Some(Duration::ZERO))) {
                 Ok(Some(reply)) => reply,
                 Ok(None) => return None,
                 Err(e) => return self.canvas_failed(e),
@@ -1560,11 +1768,11 @@ impl Provider for ProcessProvider {
         }
         let input = self.canvas.buffered.take()?;
         self.canvas.last_sent = Some(canvas_shape(&input));
-        let id = match outside_async(|| self.channel.send_call(Request::CanvasFrame(input))) {
+        let id = match outside_async(|| channel.send_call(Request::CanvasFrame(input))) {
             Ok(id) => id,
             Err(e) => return self.canvas_failed(e),
         };
-        match outside_async(|| self.channel.take_reply(id, Some(CANVAS_WAIT))) {
+        match outside_async(|| channel.take_reply(id, Some(CANVAS_WAIT))) {
             Ok(Some(reply)) => self.canvas_reply(reply),
             Ok(None) => {
                 self.canvas.outstanding = Some((id, Instant::now()));
@@ -1600,7 +1808,7 @@ impl Provider for ProcessProvider {
     /// Asked only of a plugin that speaks 1.7: an older one would take the
     /// request for a broken channel.
     fn dashboard_rules(&mut self) -> Vec<DashboardRule> {
-        if !self.channel.speaks("1.7") {
+        if !self.speaks("1.7") {
             return Vec::new();
         }
         match self.req("dashboard-rules", Request::DashboardRules) {
@@ -1620,7 +1828,7 @@ impl Provider for ProcessProvider {
     /// Sent only to a plugin that speaks 1.5: an older one would take the
     /// request for a broken channel.
     fn dashboard_mouse(&mut self, event: sicompass_sdk::DashboardMouse) -> bool {
-        if !self.channel.speaks("1.5") {
+        if !self.speaks("1.5") {
             return false;
         }
         self.req_bool("dashboard-mouse", Request::DashboardMouse(event.into()))

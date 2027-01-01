@@ -374,10 +374,30 @@ no extension in `plugin.json`, so one manifest serves every platform.
 - **ETXTBSY.** A just-written executable (the Store installing one, a test copying
   one) is briefly held open for writing by any process another thread forks in the
   meantime, and executing it fails. The spawn is retried for a few milliseconds.
-- **One process per tab.** The app builds a provider set per tab, and each gets its
-  own plugin process. A process starts in milliseconds, so there is no shared
-  plugin process and no state shared between tabs. Only the active tab's providers
-  are ticked.
+- **One process per tab it is opened in.** The app builds a provider set per tab, and
+  each opened plugin gets a process of its own there. A process starts in
+  milliseconds, so there is no shared plugin process and no state shared between
+  tabs. Only the active tab's providers are ticked.
+- **Started when it is opened.** A plugin in the list of programs is asleep
+  (`ProcessProvider::open_asleep`): there is no process, and its row is empty. Going
+  into it fetches its rows, and that call starts it (`ProcessProvider::wake`). So does
+  any other call that needs it: a path, a command, an edit, its dashboard, a link
+  waiting for a page it renders. Asking what a program nobody opened cannot have
+  (`tick`, a changed setting, trash or visual mode, timeline entries) does not.
+  Once started it runs until the tab closes.
+  - A tab restored inside a program, or opened there with Ctrl+T, starts that one
+    (`AppRenderer::rebuild_and_clamp`).
+  - Ctrl+F on the list of programs searches the first rows of all of them, so it
+    starts the ones that were not opened in that tab (`live_search::prepare`).
+  - A plugin's background work, such as a sync, begins when it is opened. `init` reads
+    the settings of that moment.
+- **What the list shows before that** is a snapshot of an earlier start
+  (`plugin_host/snapshot.rs`): `describe`, whether scroll mode may fetch ahead, the
+  dashboard image, the start path and the commands there. It is in
+  `<cache>/sicompass/plugins.json`, which can be deleted at any time, and it counts
+  while the program, its `plugin.json`, the language and the app's protocol are the
+  same. Otherwise the plugin is started once to ask, and let go of, so `init` has to be
+  harmless then. Every start renews it.
 - **Letting go.** Dropping the provider closes the plugin's stdin. The runtime sees
   the end, calls `cleanup` if the app did not, and exits, so a plugin stops what it
   started (Chrome, a shell) itself. One still running three seconds later is
@@ -409,6 +429,10 @@ every frame, so the error is shown once, never 60 times a second. A dashboard fr
 whose cell count disagrees with its grid is the one exception: it is reported and
 drawn blank, without stopping the plugin, because it may be an off-by-one during a
 resize.
+
+One that no longer starts when it is opened is poisoned too, and says why each time the
+user goes into it. One that does not start when it is asked what the list shows is left
+out of the list.
 
 ## Installing
 
