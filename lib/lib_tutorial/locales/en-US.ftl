@@ -63,7 +63,7 @@ tutorial-sc-cmd-lineends = Ctrl+Home and Ctrl+End: in a search or a command, go 
 tutorial-sc-cmd-scroll = S: scroll mode, flatten the list and its sublists into one continuous reading view.
 tutorial-sc-cmd-history = z: open the read-only history view of this tab's undo timeline.
 tutorial-sc-tabs = Tabs and window
-tutorial-sc-tab-new = Ctrl+T: open a new tab. Ctrl+Shift+T: close the current tab, after you confirm.
+tutorial-sc-tab-new = Ctrl+T: open a new tab. There can be 128 of them, and one more closes the one you used longest ago. Ctrl+Shift+T: close the current tab, after you confirm.
 tutorial-sc-tab-mru = Ctrl+Tab and Ctrl+Shift+Tab: step through tabs in most-recently-used order.
 tutorial-sc-tab-number = Ctrl+1 through Ctrl+9: jump straight to a tab by its number.
 tutorial-sc-tab-palette = t: open the tab switcher palette. Its first row, new tab, opens a new tab. Delete or Ctrl+D closes the highlighted tab.
@@ -110,7 +110,7 @@ tutorial-hiw-tree = Every graphical interface is really a hierarchy. Sicompass m
 tutorial-hiw-programs = Each item at the root is a program, also called a provider: the web browser, email, this tutorial. They all plug into the same tree, so once you can navigate one you can navigate them all.
 tutorial-hiw-modes = Keys mean different things in different modes. You start in general mode and drop into insert, command, or search mode as needed. The Terminal and Claude views name themselves first command mode, because : is what opens them, and a second : opens second command mode, where you write a command or a prompt and Tab completes it. The Shortcuts at a glance section lists them all.
 tutorial-hiw-editing = Any item that contains an input box is editable. Press i or a to edit it, Enter to save, Escape to cancel. The settings program makes values editable, and the file browser, from the Store, makes file names editable.
-tutorial-hiw-undo = Each tab keeps its own undo timeline. Ctrl+Z walks back through your actions, including the route you navigated, and Ctrl+Shift+Z walks forward. Press z to see the history.
+tutorial-hiw-undo = Each tab keeps its own undo timeline, of the last 128 steps. Ctrl+Z walks back through your actions, including the route you navigated, and Ctrl+Shift+Z walks forward. Press z to see the history.
 tutorial-hiw-undo-caveats = A few things cannot be undone: a terminal command that already ran, a directory delete larger than 4 MiB, or a delete of more than 64 MiB of files at once, when the trash was emptied since, a file you delete from the trash itself, and a posted chat message (undo redacts it, so recipients see that it was deleted).
 tutorial-hiw-accessibility = Screen reader support is built in through AccessKit on Linux, macOS, and Windows, with nothing to configure. Each item is spoken in its own detected language, so a French line inside an English interface is read with French pronunciation.
 

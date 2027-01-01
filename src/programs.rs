@@ -863,6 +863,8 @@ fn move_timelines(renderer: &mut AppRenderer, before: &[String]) {
                 timeline.entries.push(entry);
             } else if i >= undone_from {
                 timeline.position -= 1;
+            } else {
+                timeline.removed += 1;
             }
         }
         // The next edit starts an entry of its own.
@@ -1841,6 +1843,7 @@ pub fn apply_tabs_section(
         r.attach_content(cp, cf);
         r.current_id = r.tabs[active].current_id.clone();
         r.list_index = r.current_id.last().unwrap_or(0);
+        sicompass_ui::handlers::close_oldest_tabs(r);
         return;
     }
 

@@ -3,7 +3,7 @@
   "displayName": "terminal",
   "type": "process",
   "entry": "plugin",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "minAppVersion": "0.2.6",
   "description": "terminal-description",
   "markup": true,
@@ -24,7 +24,7 @@
       "type": "text",
       "label": "terminal-setting-scrollback",
       "key": "scrollbackSize",
-      "default": "50000"
+      "default": "4096"
     },
     {
       "type": "checkbox",

@@ -10768,6 +10768,45 @@ fn apply_tabs_section_keeps_tab_timelines_parallel_to_tabs() {
     let _ = h.renderer.active_timeline_mut();
 }
 
+/// More tabs than there can be, saved before there was a limit: the ones used last come
+/// back.
+#[test]
+fn of_too_many_saved_tabs_the_oldest_stay_away() {
+    let mut h = Harness::new();
+    let fb = h.provider_idx("filebrowser").unwrap();
+    let max = sicompass::app_state::MAX_TABS;
+    let count = max + 2;
+    let tabs: Vec<String> = (0..count)
+        .map(|_| format!(r#"{{"id":[{fb}],"path":"/"}}"#))
+        .collect();
+    let mut sec = serde_json::Map::new();
+    sec.insert(
+        "tabs".to_owned(),
+        serde_json::Value::String(format!("[{}]", tabs.join(","))),
+    );
+    sec.insert(
+        "activeTab".to_owned(),
+        serde_json::Value::String((count - 1).to_string()),
+    );
+    // Used in the order they are in, and the first two after that.
+    let mru: Vec<usize> = [1, 0].into_iter().chain((2..count).rev()).collect();
+    sec.insert(
+        "tabMru".to_owned(),
+        serde_json::Value::String(serde_json::to_string(&mru).unwrap()),
+    );
+
+    sicompass::programs::apply_tabs_section(h.r(), &sec);
+    assert_eq!(h.renderer.tabs.len(), max);
+    assert_eq!(h.renderer.tab_timelines.len(), max);
+    assert_eq!(h.renderer.active_tab, max - 1, "the one it was in");
+    assert_eq!(h.renderer.tab_mru[..3], [max - 1, 1, 0]);
+    assert_eq!(
+        h.renderer.tab_mru[max - 1],
+        2,
+        "the third and fourth are gone"
+    );
+}
+
 /// `id[0]` is where the program sat in the list when the tab was saved, and
 /// that moves whenever a program before it is added or fails to start. The
 /// saved name wins over the saved position; a config from an older build,

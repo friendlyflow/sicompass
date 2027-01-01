@@ -4753,7 +4753,7 @@ dependencies = [
 [[package]]
 name = "sicompass-ui"
 version = "0.2.13"
-source = "git+https://github.com/friendlyflow/sicompass-ui?rev=a25358e5adffef0ea3ba9334c27117f9cbb99f62#a25358e5adffef0ea3ba9334c27117f9cbb99f62"
+source = "git+https://github.com/friendlyflow/sicompass-ui?rev=7a9075d6292d43f5a2dace6909b3ac8aee53de85#7a9075d6292d43f5a2dace6909b3ac8aee53de85"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -5137,8 +5137,8 @@ dependencies = [
 
 [[package]]
 name = "terminal-plugin"
-version = "0.3.5"
-source = "git+https://github.com/friendlyflow/terminal-plugin-sicompass?rev=e37de4f37f06c02dc69706ae17eb09b306a74cee#e37de4f37f06c02dc69706ae17eb09b306a74cee"
+version = "0.3.6"
+source = "git+https://github.com/friendlyflow/terminal-plugin-sicompass?rev=98ebd3bef60129d230b4ab0efd85b94a382e962f#98ebd3bef60129d230b4ab0efd85b94a382e962f"
 dependencies = [
  "libc",
  "natord",

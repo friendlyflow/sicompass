@@ -54,6 +54,19 @@ that is gone.
   for each file, and a single file deleted, cut or pasted in general mode is a
   `Visual` with one entry too.
 
+### How many steps are kept
+
+A tab keeps its last `TIMELINE_CAPACITY` (128) steps, in `sicompass-ui`'s
+`app_state.rs`. `Timeline::make_room` drops the oldest one for a new one. A step that
+a running or waiting file job works from is not dropped, nor is what came after it, so
+the timeline is longer than that while such a job runs.
+
+Because old steps go, an index into `entries` or its length does not stay true. Code
+that has to come back to a place (an open edit, which Escape takes back, or a commit
+that looks whether the provider recorded a step) keeps a `Timeline::mark()` and uses
+`since(mark)` and `rewind(mark)`. Whoever takes an entry out from in front of those that
+can be undone counts it in `Timeline::removed`.
+
 ### Files, in the background
 
 `sicompass-ui`'s `file_jobs.rs` runs deletes, cuts and pastes, and their undo and
